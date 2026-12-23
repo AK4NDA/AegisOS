@@ -44,7 +44,7 @@ Spec [0001](../specs/0001-aegisos-frontend-stack/index.md) · code in `frontend/
 Capture conventions from the real scaffolded project, then install lint, format, and pre commit enforcement.
 **Done when:** root `AGENTS.md` reflects the real stack, and lint/format/pre commit run clean.
 - [x] Capture conventions + tooling choices: `/audit`
-- [ ] Install the tooling: `/develop tooling`
+- [x] Install the tooling: `/develop tooling`
 - [ ] Check it runs clean: `/test`
 
 ### 3. API client & data contract · needs a decision
