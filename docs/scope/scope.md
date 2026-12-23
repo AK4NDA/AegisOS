@@ -13,7 +13,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 |---|---------|-------|--------|
 | A | Backend API `/v1` | Existing | existing |
 | 1 | Stack & architecture | Foundation | done |
-| 2 | Coding standards & tooling | Foundation | in-progress |
+| 2 | Coding standards & tooling | Foundation | done |
 | 3 | API client & data contract | Foundation | planned |
 | 4 | Design system & UI foundation | Foundation | planned |
 | 5 | Sign in & vault shell | Slice 1 | planned |
@@ -40,12 +40,14 @@ Pick the frontend stack and scaffold a runnable project so every later slice bui
 - [x] Scaffold from the decision: `/develop stack & architecture`
 Spec [0001](../specs/0001-aegisos-frontend-stack/index.md) · code in `frontend/`
 
-### 2. Coding standards & tooling · in-progress
+### 2. Coding standards & tooling · done
 Capture conventions from the real scaffolded project, then install lint, format, and pre commit enforcement.
 **Done when:** root `AGENTS.md` reflects the real stack, and lint/format/pre commit run clean.
 - [x] Capture conventions + tooling choices: `/audit`
 - [x] Install the tooling: `/develop tooling`
-- [ ] Check it runs clean: `/test`
+- [x] Check it runs clean: `/test`
+
+code in `frontend/` (biome, vitest, playwright configs), `AGENTS.md`, `.github/workflows/ci.yml`
 
 ### 3. API client & data contract · needs a decision
 Turn the `/v1` contract into typed models and one client layer that every screen uses: session cookie handling, error envelope (`detail`), 403 `insufficient_clearance` vs `step_up_required`, and deny by default 404s.
