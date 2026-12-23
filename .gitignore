@@ -1,0 +1,5 @@
+# Agent tooling and design sources (local only, not part of the product repo)
+.agents/
+design/
+frontend-integration-guide.md
+skills-lock.json
