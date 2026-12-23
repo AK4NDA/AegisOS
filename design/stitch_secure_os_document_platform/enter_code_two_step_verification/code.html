@@ -1,0 +1,250 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enter Code — Two-Step Verification — AegisOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#166534',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#166534',
+        'on-primary-container': '#ECFDF5',
+        'secondary': '#15803D',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#DCFCE7',
+        'on-secondary-container': '#14532D',
+        'tertiary': '#991B1B',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#B91C1C',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#991B1B',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'success': '#065F46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#064E3B',
+        'background': '#F2EAE0',
+        'on-background': '#1C140D',
+        'surface': '#F2EAE0',
+        'surface-dim': '#E3D5C3',
+        'surface-bright': '#FCF9F5',
+        'surface-container-lowest': '#EDE3D2',
+        'surface-container-low': '#F6F0E8',
+        'surface-container': '#FCF9F5',
+        'surface-container-high': '#E2D4BE',
+        'surface-container-highest': '#D5C3A7',
+        'on-surface': '#1C140D',
+        'surface-variant': '#DFCFB8',
+        'on-surface-variant': '#423224',
+        'outline': '#5C4938',
+        'outline-variant': '#BFB097',
+        'inverse-surface': '#141A17',
+        'inverse-on-surface': '#E3EAE6',
+        'inverse-primary': '#6BA888',
+        'shadow': '#0B120E',
+        'scrim': '#0F1412',
+      },
+      borderRadius: {
+        'sm': '2px',
+        'DEFAULT': '2px',
+        'md': '4px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface bg-[radial-gradient(ellipse_at_top,_rgba(22,101,52,0.09),_transparent_65%),radial-gradient(ellipse_at_bottom_right,_rgba(52,211,153,0.03),_transparent_55%)] text-on-surface font-body min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Top OS Status Bar -->
+  <header class="h-12 px-gutter-xl border-b border-outline-variant bg-surface-container-lowest/85 backdrop-blur-md flex items-center justify-between">
+    <div class="flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">shield_lock</span>
+      <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface tracking-tight">AegisOS v4.2</span>
+      <span class="text-outline-variant">|</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">TWO-STEP VERIFICATION</span>
+    </div>
+    <div class="flex items-center gap-gutter-lg">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">NODE: DC-VAULT-09</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">2026-12-19 18:52 UTC</span>
+    </div>
+  </header>
+
+  <!-- Centered MFA Code Verification Card -->
+  <main class="flex-1 flex items-center justify-center p-gutter-xl">
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full max-w-md rounded-DEFAULT bg-surface-container/80 backdrop-blur-md border border-outline-variant p-gutter-xl flex flex-col gap-gutter-xl">
+      <header class="flex flex-col items-center text-center gap-gutter-sm border-b border-outline-variant pb-gutter-lg">
+        <div class="w-12 h-12 rounded-DEFAULT bg-surface-container-lowest border border-outline-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">phonelink_lock</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">Enter verification code</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+            Open your authenticator app and enter the 6-digit code for <span class="font-mono text-on-surface">FBI-4092-VANCE</span>.
+          </p>
+        </div>
+      </header>
+
+      <form id="mfa-form" class="flex flex-col gap-gutter-lg" onsubmit="handleVerify(event)">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <label for="mfa-code" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">6-digit code</label>
+            <span id="countdown-badge" class="inline-flex items-center gap-gutter-xs font-mono text-mono-sm text-on-surface-variant tabular-nums">
+              <span class="material-symbols-outlined text-body-md text-primary" aria-hidden="true">timer</span>
+              <span id="countdown-text">04:58</span>
+            </span>
+          </div>
+          <input id="mfa-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="482910" placeholder="000000" required class="w-full px-gutter-md py-gutter-md rounded-DEFAULT bg-surface-container-lowest text-on-surface font-mono text-headline-md tracking-widest text-center tabular-nums border border-outline-variant placeholder:text-outline focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        </div>
+
+        <!-- Invalid / Expired Error Feedback -->
+        <div id="mfa-error" hidden role="alert" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-tertiary-container/20 text-tertiary border border-tertiary-container flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">error</span>
+          <span id="mfa-error-text" class="font-body text-body-sm">Invalid or expired code. Check your authenticator and try again.</span>
+        </div>
+
+        <!-- Verified Feedback -->
+        <div id="mfa-success" hidden class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-success-container text-on-success-container border border-success/40 flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">verified_user</span>
+          <span class="font-body text-body-sm">Code accepted. Opening workstation session.</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-DEFAULT bg-primary-container text-on-primary-container border border-primary/50 hover:bg-primary hover:text-on-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Verify code</span>
+          </button>
+
+          <div class="flex items-center justify-between pt-gutter-xs">
+            <a href="../clearance-auth-gate/ClearanceAuthGate.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+              <span>Back to sign in</span>
+            </a>
+
+            <button type="button" onclick="toggleErrorDemo()" class="font-mono text-mono-sm text-outline hover:text-tertiary transition-colors">
+              Simulate error
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Bottom Security Notice -->
+  <footer class="px-gutter-xl py-gutter-md border-t border-outline-variant bg-surface-container-lowest flex items-center justify-between gap-gutter-md">
+    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">
+      CHALLENGE EXPIRES IN 300 SECONDS · SINGLE-USE TOKEN
+    </span>
+    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">
+      AUDIT: AUD-2026-1219-8842
+    </span>
+  </footer>
+
+  <script>
+    let remainingSeconds = 298;
+    const countdownEl = document.getElementById('countdown-text');
+
+    setInterval(() => {
+      if (remainingSeconds <= 0) return;
+      remainingSeconds -= 1;
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const secs = String(remainingSeconds % 60).padStart(2, '0');
+      countdownEl.textContent = `${mins}:${secs}`;
+    }, 1000);
+
+    function handleVerify(e) {
+      e.preventDefault();
+      const code = document.getElementById('mfa-code').value.trim();
+      const err = document.getElementById('mfa-error');
+      const ok = document.getElementById('mfa-success');
+      if (!/^\d{6}$/.test(code)) {
+        ok.hidden = true;
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+      ok.hidden = false;
+    }
+
+    function toggleErrorDemo() {
+      const err = document.getElementById('mfa-error');
+      const ok = document.getElementById('mfa-success');
+      ok.hidden = true;
+      err.hidden = !err.hidden;
+    }
+  </script>
+
+
+</body></html>

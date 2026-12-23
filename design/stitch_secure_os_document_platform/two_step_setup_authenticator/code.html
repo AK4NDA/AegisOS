@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Two-Step Setup — AegisOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#166534',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#166534',
+        'on-primary-container': '#ECFDF5',
+        'secondary': '#15803D',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#DCFCE7',
+        'on-secondary-container': '#14532D',
+        'tertiary': '#991B1B',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#B91C1C',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#991B1B',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'success': '#065F46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#064E3B',
+        'background': '#F2EAE0',
+        'on-background': '#1C140D',
+        'surface': '#F2EAE0',
+        'surface-dim': '#E3D5C3',
+        'surface-bright': '#FCF9F5',
+        'surface-container-lowest': '#EDE3D2',
+        'surface-container-low': '#F6F0E8',
+        'surface-container': '#FCF9F5',
+        'surface-container-high': '#E2D4BE',
+        'surface-container-highest': '#D5C3A7',
+        'on-surface': '#1C140D',
+        'surface-variant': '#DFCFB8',
+        'on-surface-variant': '#423224',
+        'outline': '#5C4938',
+        'outline-variant': '#BFB097',
+        'inverse-surface': '#141A17',
+        'inverse-on-surface': '#E3EAE6',
+        'inverse-primary': '#6BA888',
+        'shadow': '#0B120E',
+        'scrim': '#0F1412',
+      },
+      borderRadius: {
+        'sm': '2px',
+        'DEFAULT': '2px',
+        'md': '4px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface bg-[radial-gradient(ellipse_at_top,_rgba(22,101,52,0.09),_transparent_65%),radial-gradient(ellipse_at_bottom_right,_rgba(52,211,153,0.03),_transparent_55%)] text-on-surface font-body min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Top OS Status Bar -->
+  <header class="h-12 px-gutter-xl border-b border-outline-variant bg-surface-container-lowest/85 backdrop-blur-md flex items-center justify-between">
+    <div class="flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">shield_lock</span>
+      <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface tracking-tight">AegisOS v4.2</span>
+      <span class="text-outline-variant">|</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">AUTHENTICATOR ENROLLMENT</span>
+    </div>
+    <div class="flex items-center gap-gutter-lg">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">FBI-4092-VANCE</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">2026-12-19 18:52 UTC</span>
+    </div>
+  </header>
+
+  <!-- Centered Two-Step Enrollment Card -->
+  <main class="flex-1 flex items-center justify-center p-gutter-xl">
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full max-w-2xl rounded-DEFAULT bg-surface-container/80 backdrop-blur-md border border-outline-variant p-gutter-xl flex flex-col gap-gutter-xl">
+      <header class="flex items-start justify-between gap-gutter-md border-b border-outline-variant pb-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-11 h-11 rounded-DEFAULT bg-surface-container-lowest border border-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">qr_code_2</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Set up two-step verification</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+              Two-step verification is required before accessing protected documents.
+            </p>
+          </div>
+        </div>
+        <span class="px-gutter-sm py-0.5 rounded-DEFAULT bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant shrink-0">
+          REQUIRED
+        </span>
+      </header>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl items-start">
+        <!-- Step 1: QR Code & Manual Key -->
+        <div class="flex flex-col gap-gutter-md p-gutter-lg rounded-DEFAULT bg-surface-container-low border border-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-6 h-6 rounded-DEFAULT bg-primary-container text-on-primary-container font-mono text-mono-sm inline-flex items-center justify-center">1</span>
+            <h2 class="font-headline text-title-md text-on-surface">Scan QR code</h2>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant">
+            Scan this code with your authenticator app, or enter the setup key manually.
+          </p>
+
+          <!-- High-contrast QR Code Plate -->
+          <div class="self-center p-gutter-md rounded-DEFAULT bg-on-primary-container border border-outline-variant">
+            <svg width="144" height="144" viewBox="0 0 29 29" shape-rendering="crispEdges" role="img" aria-label="Authenticator enrollment QR code">
+              <rect width="29" height="29" fill="#ECFDF5"></rect>
+              <!-- Top-left finder -->
+              <path fill="#0B0F0D" d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3z"></path>
+              <!-- Top-right finder -->
+              <path fill="#0B0F0D" d="M21 1h7v7h-7zM22 2v5h5V2zM23 3h3v3h-3z"></path>
+              <!-- Bottom-left finder -->
+              <path fill="#0B0F0D" d="M1 21h7v7H1zM2 22v5h5v-5zM3 23h3v3H3z"></path>
+              <!-- Timing & data modules -->
+              <path fill="#0B0F0D" d="M10 1h2v2h-2zM14 1h3v2h-3zM18 2h2v3h-2zM10 4h3v2h-3zM14 5h2v3h-2zM1 10h2v2H1zM5 10h3v3H5zM10 9h4v2h-4zM16 9h2v4h-2zM20 10h3v2h-3zM25 10h3v3h-3zM2 14h3v2H2zM7 14h2v3H7zM11 13h3v3h-3zM16 15h4v2h-4zM22 14h2v3h-2zM26 15h2v2h-2zM1 17h3v2H1zM6 18h3v2H6zM11 18h2v2h-2zM15 18h3v3h-3zM20 18h4v2h-4zM26 18h2v3h-2zM10 21h3v2h-3zM15 22h2v3h-2zM19 21h3v3h-3zM24 21h4v2h-4zM10 25h2v3h-2zM14 26h4v2h-4zM20 25h3v3h-3zM25 25h3v3h-3z"></path>
+            </svg>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-outline uppercase">Manual setup key</span>
+            <div class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest border border-outline-variant">
+              <code id="manual-key" class="font-mono text-mono-sm text-on-surface tracking-wider">JBSW Y3DP EHPK 3PXP</code>
+              <button type="button" onclick="copyKey()" class="px-gutter-xs py-0.5 rounded-DEFAULT text-primary hover:bg-surface-container font-mono text-mono-sm">
+                <span id="copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Confirm 6-Digit Code -->
+        <form class="flex flex-col gap-gutter-lg p-gutter-lg rounded-DEFAULT bg-surface-container-low border border-outline-variant" onsubmit="confirmEnroll(event)">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-6 h-6 rounded-DEFAULT bg-primary-container text-on-primary-container font-mono text-mono-sm inline-flex items-center justify-center">2</span>
+            <h2 class="font-headline text-title-md text-on-surface">Confirm code</h2>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant">
+            Enter the 6-digit code shown in your authenticator app to finish enrollment.
+          </p>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Verification code</span>
+            <input id="enroll-code" type="text" inputmode="numeric" maxlength="6" value="619204" placeholder="000000" required class="w-full px-gutter-md py-gutter-md rounded-DEFAULT bg-surface-container-lowest text-on-surface font-mono text-headline-md tracking-widest text-center tabular-nums border border-outline-variant placeholder:text-outline focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          </label>
+
+          <div id="enroll-status" hidden class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-success-container text-on-success-container border border-success/40 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">verified_user</span>
+            <span class="font-body text-body-sm">Two-step verification enabled. Redirecting to vault.</span>
+          </div>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-DEFAULT bg-primary-container text-on-primary-container border border-primary/50 hover:bg-primary hover:text-on-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Enable two-step verification</span>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Security Notice -->
+  <footer class="px-gutter-xl py-gutter-md border-t border-outline-variant bg-surface-container-lowest flex items-center justify-between gap-gutter-md">
+    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">
+      TOTP SHA-1 · 30-SECOND WINDOW · HARDWARE OR APP AUTHENTICATOR
+    </span>
+    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">
+      AUDIT: AUD-2026-1219-8843
+    </span>
+  </footer>
+
+  <script>
+    function copyKey() {
+      const btn = document.getElementById('copy-label');
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+    }
+    function confirmEnroll(e) {
+      e.preventDefault();
+      document.getElementById('enroll-status').hidden = false;
+    }
+  </script>
+
+
+</body></html>

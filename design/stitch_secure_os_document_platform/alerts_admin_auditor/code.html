@@ -1,0 +1,338 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alerts — AegisOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#166534',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#166534',
+        'on-primary-container': '#ECFDF5',
+        'secondary': '#15803D',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#DCFCE7',
+        'on-secondary-container': '#14532D',
+        'tertiary': '#991B1B',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#B91C1C',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#991B1B',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'success': '#065F46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#064E3B',
+        'background': '#F2EAE0',
+        'on-background': '#1C140D',
+        'surface': '#F2EAE0',
+        'surface-dim': '#E3D5C3',
+        'surface-bright': '#FCF9F5',
+        'surface-container-lowest': '#EDE3D2',
+        'surface-container-low': '#F6F0E8',
+        'surface-container': '#FCF9F5',
+        'surface-container-high': '#E2D4BE',
+        'surface-container-highest': '#D5C3A7',
+        'on-surface': '#1C140D',
+        'surface-variant': '#DFCFB8',
+        'on-surface-variant': '#423224',
+        'outline': '#5C4938',
+        'outline-variant': '#BFB097',
+        'inverse-surface': '#141A17',
+        'inverse-on-surface': '#E3EAE6',
+        'inverse-primary': '#6BA888',
+        'shadow': '#0B120E',
+        'scrim': '#0F1412',
+      },
+      borderRadius: {
+        'sm': '2px',
+        'DEFAULT': '2px',
+        'md': '4px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Top OS Taskbar -->
+  <header class="h-12 px-gutter-lg border-b border-outline-variant bg-surface-container-lowest/85 backdrop-blur-md flex items-center justify-between gap-gutter-lg sticky top-0 z-20">
+    <div class="flex items-center gap-gutter-md min-w-0">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">shield_lock</span>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">AegisOS</span>
+      </div>
+      <span class="text-outline-variant">/</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant truncate">/System/Alerts</span>
+    </div>
+
+    <div class="flex items-center gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container border border-outline-variant">
+        <span class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">ADMINISTRATOR · K. Mercer</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- OS Desktop Canvas -->
+  <div class="flex-1 bg-surface-container-lowest bg-[radial-gradient(ellipse_at_top_left,_rgba(22,101,52,0.09),_transparent_60%),radial-gradient(ellipse_at_bottom_right,_rgba(52,211,153,0.03),_transparent_55%)] p-gutter-lg flex gap-gutter-xl min-h-0">
+
+    <!-- Desktop Icons Column -->
+    <aside class="w-36 shrink-0 flex flex-col justify-between gap-gutter-lg" aria-label="Desktop navigation">
+      <div class="flex flex-col gap-gutter-md">
+        <a href="../admin-users/AdminUsers.html" class="group w-full p-gutter-sm rounded-DEFAULT flex flex-col items-center text-center gap-gutter-xs border border-transparent hover:bg-surface-container hover:border-outline-variant transition-colors">
+          <div class="w-14 h-14 rounded-DEFAULT bg-surface-container border border-outline-variant group-hover:border-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-display-lg text-primary" aria-hidden="true">group</span>
+          </div>
+          <span class="font-body text-body-sm text-on-surface-variant group-hover:text-on-surface">Users</span>
+        </a>
+        <a href="../admin-alerts/AdminAlerts.html" aria-current="page" class="group w-full p-gutter-sm rounded-DEFAULT flex flex-col items-center text-center gap-gutter-xs bg-surface-container border border-primary/50">
+          <div class="w-14 h-14 rounded-DEFAULT bg-primary-container/50 border border-primary/50 flex items-center justify-center">
+            <span class="material-symbols-outlined text-display-lg text-primary" aria-hidden="true">notifications_active</span>
+          </div>
+          <span class="font-body text-body-sm text-on-surface font-semibold">Alerts</span>
+        </a>
+      </div>
+
+      <a href="../admin-account/AdminAccount.html" class="group w-full p-gutter-sm rounded-DEFAULT flex flex-col items-center text-center gap-gutter-xs border border-transparent hover:bg-surface-container hover:border-outline-variant transition-colors">
+        <div class="w-14 h-14 rounded-DEFAULT bg-surface-container border border-outline-variant group-hover:border-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-display-lg text-on-surface-variant" aria-hidden="true">manage_accounts</span>
+        </div>
+        <span class="font-body text-body-sm text-on-surface-variant">My Account</span>
+      </a>
+    </aside>
+
+    <!-- Open OS Explorer Window -->
+    <section class="flex-1 rounded-DEFAULT bg-surface-container/80 backdrop-blur-md border border-outline-variant flex flex-col min-w-0 overflow-hidden" aria-label="Security Alerts Window">
+      <!-- OS Window Title Bar -->
+      <div class="h-10 px-gutter-md bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">notifications_active</span>
+          <h1 class="font-headline text-title-md text-on-surface truncate">Security Alerts</h1>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-outline" aria-hidden="true">
+          <span class="material-symbols-outlined text-title-lg px-1">minimize</span>
+          <span class="material-symbols-outlined text-title-lg px-1">crop_square</span>
+          <span class="material-symbols-outlined text-title-lg px-1">close</span>
+        </div>
+      </div>
+
+      <!-- Window Action Toolbar -->
+      <div class="px-gutter-lg py-gutter-md bg-surface border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <span class="font-mono text-mono-sm text-on-surface-variant">REAL-TIME ANOMALY &amp; CHAIN TAMPER FEED</span>
+        <label class="flex items-center gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline">Type</span>
+          <select id="alert-type-filter" onchange="filterAlerts()" class="px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest text-on-surface font-body text-body-sm border border-outline-variant focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value="all">All types</option>
+            <option value="tamper">Chain tamper</option>
+            <option value="auth">Failed login</option>
+            <option value="access">Unauthorized access</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Window Body -->
+      <main class="flex-1 bg-surface p-gutter-lg flex flex-col gap-gutter-lg min-w-0">
+
+      <!-- Open / Acknowledged Tabs -->
+      <div class="flex items-center gap-gutter-sm border-b border-outline-variant pb-gutter-md">
+        <button id="tab-open" type="button" onclick="switchTab(&#39;open&#39;)" class="px-gutter-md py-gutter-xs rounded-DEFAULT bg-primary-container text-on-primary-container border border-primary/50 font-label text-label-md">
+          Open (3)
+        </button>
+        <button id="tab-ack" type="button" onclick="switchTab(&#39;acknowledged&#39;)" class="px-gutter-md py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface-variant border border-outline-variant hover:border-primary font-label text-label-md">
+          Acknowledged (12)
+        </button>
+      </div>
+
+      <!-- Urgent Chain Tamper Alert -->
+      <section data-alert-status="open" data-alert-type="tamper" role="alert" class="rounded-DEFAULT bg-tertiary-container/20 border border-tertiary-container p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-start gap-gutter-md min-w-0">
+          <div class="w-10 h-10 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">gpp_bad</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <div class="flex items-center gap-gutter-sm flex-wrap">
+              <span class="px-gutter-xs py-0.5 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container font-mono text-mono-sm">URGENT</span>
+              <h2 class="font-headline text-title-md text-tertiary">Chain tamper detected at entry #AUD-1479</h2>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant">
+              Hash verification detected 3 mismatched entries in the audit chain. Immediate auditor inspection required.
+            </p>
+            <span class="font-mono text-mono-sm text-outline tabular-nums">2026-12-19 18:14 UTC · Source: Integrity Verifier</span>
+          </div>
+        </div>
+        <button type="button" onclick="acknowledgeAlert(this)" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-tertiary-container text-on-tertiary-container border border-tertiary-container hover:bg-error-container font-label text-label-lg shrink-0">
+          Acknowledge
+        </button>
+      </section>
+
+      <!-- Standard Alert Feed -->
+      <section class="rounded-DEFAULT bg-surface-container/80 backdrop-blur-md border border-outline-variant divide-y divide-outline-variant">
+        <article data-alert-status="open" data-alert-type="auth" class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded-DEFAULT bg-warning-container text-on-warning-container border border-warning/30 font-mono text-mono-sm">Failed login</span>
+              <span class="font-headline text-title-md text-on-surface">5 consecutive failed passcode attempts</span>
+            </div>
+            <span class="font-mono text-mono-sm text-outline tabular-nums">Actor: FBI-2841-ROSS · 2026-12-19 17:52 UTC</span>
+          </div>
+          <button type="button" onclick="acknowledgeAlert(this)" class="px-gutter-md py-gutter-xs rounded-DEFAULT bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">
+            Acknowledge
+          </button>
+        </article>
+
+        <article data-alert-status="open" data-alert-type="access" class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded-DEFAULT bg-warning-container text-on-warning-container border border-warning/30 font-mono text-mono-sm">Unauthorized access</span>
+              <span class="font-headline text-title-md text-on-surface">Clearance denial on Top Secret document</span>
+            </div>
+            <span class="font-mono text-mono-sm text-outline tabular-nums">Actor: FBI-4092-VANCE · 2026-12-19 16:18 UTC</span>
+          </div>
+          <button type="button" onclick="acknowledgeAlert(this)" class="px-gutter-md py-gutter-xs rounded-DEFAULT bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary font-label text-label-md">
+            Acknowledge
+          </button>
+        </article>
+
+        <article data-alert-status="acknowledged" data-alert-type="auth" hidden class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded-DEFAULT bg-success-container text-on-success-container font-mono text-mono-sm">Acknowledged</span>
+              <span class="font-headline text-title-md text-on-surface">Two-step verification reset completed</span>
+            </div>
+            <span class="font-mono text-mono-sm text-outline tabular-nums">Actor: K. Mercer · 2026-12-18 11:04 UTC</span>
+          </div>
+          <span class="font-mono text-mono-sm text-outline">Reviewed</span>
+        </article>
+      </section>
+
+      <div class="flex justify-center">
+        <button type="button" class="px-gutter-lg py-gutter-sm rounded-DEFAULT bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary font-label text-label-lg">
+          Load more alerts
+        </button>
+      </div>
+      </main>
+    </section>
+  </div>
+
+  <!-- Bottom OS Dock / Taskbar -->
+  <footer class="h-11 px-gutter-lg border-t border-outline-variant bg-surface-container-lowest flex items-center justify-between gap-gutter-md">
+    <div class="flex items-center gap-gutter-sm">
+      <a href="../admin-users/AdminUsers.html" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface border border-outline-variant hover:border-primary">
+        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">group</span>
+        <span class="font-mono text-mono-sm">Users</span>
+      </a>
+      <a href="../admin-alerts/AdminAlerts.html" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface border border-outline-variant hover:border-primary">
+        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">notifications_active</span>
+        <span class="font-mono text-mono-sm">Alerts</span>
+      </a>
+    </div>
+    <span class="font-mono text-mono-sm text-outline tabular-nums">AUDIT: ON · 2026-12-19 18:59 UTC</span>
+  </footer>
+
+  <script>
+    let currentTab = 'open';
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab-open').className = tab === 'open'
+        ? 'px-gutter-md py-gutter-xs rounded-DEFAULT bg-primary-container text-on-primary-container border border-primary/50 font-label text-label-md'
+        : 'px-gutter-md py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface-variant border border-outline-variant hover:border-primary font-label text-label-md';
+      document.getElementById('tab-ack').className = tab === 'acknowledged'
+        ? 'px-gutter-md py-gutter-xs rounded-DEFAULT bg-primary-container text-on-primary-container border border-primary/50 font-label text-label-md'
+        : 'px-gutter-md py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface-variant border border-outline-variant hover:border-primary font-label text-label-md';
+      filterAlerts();
+    }
+
+    function filterAlerts() {
+      const type = document.getElementById('alert-type-filter').value;
+      document.querySelectorAll('[data-alert-status]').forEach(el => {
+        const matchTab = el.dataset.alertStatus === currentTab;
+        const matchType = type === 'all' || el.dataset.alertType === type;
+        el.hidden = !(matchTab && matchType);
+      });
+    }
+
+    function acknowledgeAlert(btn) {
+      const card = btn.closest('[data-alert-status]');
+      card.dataset.alertStatus = 'acknowledged';
+      btn.textContent = 'Acknowledged';
+      btn.disabled = true;
+      filterAlerts();
+    }
+  </script>
+
+
+</body></html>

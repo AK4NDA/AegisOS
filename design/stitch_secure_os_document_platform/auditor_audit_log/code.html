@@ -1,0 +1,646 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auditor — Audit Log</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#166534',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#166534',
+        'on-primary-container': '#ECFDF5',
+        'secondary': '#15803D',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#DCFCE7',
+        'on-secondary-container': '#14532D',
+        'tertiary': '#991B1B',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#B91C1C',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#991B1B',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'success': '#065F46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#064E3B',
+        'background': '#F2EAE0',
+        'on-background': '#1C140D',
+        'surface': '#F2EAE0',
+        'surface-dim': '#E3D5C3',
+        'surface-bright': '#FCF9F5',
+        'surface-container-lowest': '#EDE3D2',
+        'surface-container-low': '#F6F0E8',
+        'surface-container': '#FCF9F5',
+        'surface-container-high': '#E2D4BE',
+        'surface-container-highest': '#D5C3A7',
+        'on-surface': '#1C140D',
+        'surface-variant': '#DFCFB8',
+        'on-surface-variant': '#423224',
+        'outline': '#5C4938',
+        'outline-variant': '#BFB097',
+        'inverse-surface': '#141A17',
+        'inverse-on-surface': '#E3EAE6',
+        'inverse-primary': '#6BA888',
+        'shadow': '#0B120E',
+        'scrim': '#0F1412',
+      },
+      borderRadius: {
+        'sm': '2px',
+        'DEFAULT': '2px',
+        'md': '4px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Top OS Taskbar -->
+  <header class="h-12 px-gutter-lg border-b border-outline-variant bg-surface-container-lowest/85 backdrop-blur-md flex items-center justify-between gap-gutter-lg sticky top-0 z-20">
+    <div class="flex items-center gap-gutter-md min-w-0">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">shield_lock</span>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">AegisOS</span>
+      </div>
+      <span class="text-outline-variant">/</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant truncate">/System/Auditor/Audit_Log</span>
+    </div>
+
+    <div class="flex items-center gap-gutter-md">
+      <button id="demo-state-btn" type="button" onclick="toggleBrokenState()" class="px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface-variant border border-outline-variant hover:border-tertiary hover:text-tertiary font-mono text-mono-sm transition-colors duration-state-change">
+        Simulate Chain Break
+      </button>
+
+      <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container border border-outline-variant">
+        <span class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">AUDITOR · M. Vance</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- OS Desktop Canvas -->
+  <div class="flex-1 bg-surface-container-lowest bg-[radial-gradient(ellipse_at_top_left,_rgba(22,101,52,0.09),_transparent_60%),radial-gradient(ellipse_at_bottom_right,_rgba(52,211,153,0.03),_transparent_55%)] p-gutter-lg flex gap-gutter-xl min-h-0">
+
+    <!-- Desktop Icons Column -->
+    <aside class="w-36 shrink-0 flex flex-col justify-between gap-gutter-lg" aria-label="Desktop navigation">
+      <div class="flex flex-col gap-gutter-md">
+        <a href="../auditor-audit-log/AuditorAuditLog.html" aria-current="page" class="group w-full p-gutter-sm rounded-DEFAULT flex flex-col items-center text-center gap-gutter-xs bg-surface-container border border-primary/50">
+          <div class="w-14 h-14 rounded-DEFAULT bg-primary-container/50 border border-primary/50 flex items-center justify-center">
+            <span class="material-symbols-outlined text-display-lg text-primary" aria-hidden="true">fact_check</span>
+          </div>
+          <span class="font-body text-body-sm text-on-surface font-semibold">Audit Log</span>
+        </a>
+        <a href="../admin-alerts/AdminAlerts.html" class="group w-full p-gutter-sm rounded-DEFAULT flex flex-col items-center text-center gap-gutter-xs border border-transparent hover:bg-surface-container hover:border-outline-variant transition-colors">
+          <div class="w-14 h-14 rounded-DEFAULT bg-surface-container border border-outline-variant group-hover:border-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-display-lg text-primary" aria-hidden="true">notifications_active</span>
+          </div>
+          <span class="font-body text-body-sm text-on-surface-variant group-hover:text-on-surface">Alerts</span>
+        </a>
+      </div>
+
+      <a href="../clearance-auth-gate/ClearanceAuthGate.html" class="group w-full p-gutter-sm rounded-DEFAULT flex flex-col items-center text-center gap-gutter-xs border border-transparent hover:bg-surface-container hover:border-outline-variant transition-colors">
+        <div class="w-14 h-14 rounded-DEFAULT bg-surface-container border border-outline-variant group-hover:border-tertiary flex items-center justify-center">
+          <span class="material-symbols-outlined text-display-lg text-on-surface-variant" aria-hidden="true">logout</span>
+        </div>
+        <span class="font-body text-body-sm text-on-surface-variant">Sign Out</span>
+      </a>
+    </aside>
+
+    <!-- Open OS Explorer Window -->
+    <section class="flex-1 rounded-DEFAULT bg-surface-container/80 backdrop-blur-md border border-outline-variant flex flex-col min-w-0 overflow-hidden" aria-label="Audit Log Window">
+      <!-- OS Window Title Bar -->
+      <div class="h-10 px-gutter-md bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">fact_check</span>
+          <span class="font-headline text-title-md text-on-surface truncate">Audit Log &amp; Chain Integrity</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-outline" aria-hidden="true">
+          <span class="material-symbols-outlined text-title-lg px-1">minimize</span>
+          <span class="material-symbols-outlined text-title-lg px-1">crop_square</span>
+          <span class="material-symbols-outlined text-title-lg px-1">close</span>
+        </div>
+      </div>
+
+      <!-- Window Body: Two-Column Auditor Workspace -->
+      <main class="flex-1 bg-surface p-gutter-lg grid grid-cols-[320px_1fr] gap-gutter-xl items-start min-h-0">
+
+    <!-- Left Column: Integrity Check Card -->
+    <section aria-labelledby="integrity-heading" class="rounded-DEFAULT bg-surface-container/80 backdrop-blur-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+      <header class="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
+        <h1 id="integrity-heading" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Integrity check</h1>
+        <span id="integrity-badge" class="px-gutter-sm py-0.5 rounded-DEFAULT bg-success-container text-on-success-container border border-success/30 font-mono text-mono-sm">VERIFIED</span>
+      </header>
+
+      <!-- Intact State -->
+      <div id="integrity-intact" class="flex flex-col gap-gutter-md">
+        <div class="p-gutter-md rounded-DEFAULT bg-surface-container-low border border-outline-variant flex items-start gap-gutter-md">
+          <div class="inline-flex items-center justify-center w-10 h-10 rounded-DEFAULT bg-success-container/60 border border-success/30 text-success shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">verified_user</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <h2 class="font-headline text-title-md text-on-surface">Chain intact</h2>
+            <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums">1,482 entries checked</p>
+            <p class="font-mono text-mono-sm text-outline truncate">HEAD: 8f94e2c1a0...7b3d</p>
+          </div>
+        </div>
+
+        <button type="button" onclick="runVerifyCheck()" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-DEFAULT bg-primary-container text-on-primary-container border border-primary/50 hover:bg-primary hover:text-on-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">fact_check</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Verify integrity</span>
+        </button>
+      </div>
+
+      <!-- Failed / Chain Broken State -->
+      <div id="integrity-broken" hidden class="flex flex-col gap-gutter-md">
+        <div role="alert" class="p-gutter-md rounded-DEFAULT bg-tertiary-container/20 border border-tertiary-container flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-lg text-tertiary shrink-0" aria-hidden="true">warning</span>
+          <p class="font-body text-body-sm text-tertiary font-semibold">The audit log may have been altered</p>
+        </div>
+
+        <div class="p-gutter-md rounded-DEFAULT bg-surface-container-low border border-tertiary-container flex items-start gap-gutter-md">
+          <div class="inline-flex items-center justify-center w-10 h-10 rounded-DEFAULT bg-tertiary-container/30 border border-tertiary/40 text-tertiary shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">gpp_bad</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <h2 class="font-headline text-title-md text-tertiary">Chain broken</h2>
+            <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3 mismatched entries · First bad: #AUD-1479</p>
+            <p class="font-mono text-mono-sm text-outline truncate">HEAD: 8f94e2c1a0...7b3d</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Mismatched Entries</span>
+          <ul class="flex flex-col gap-gutter-xs">
+            <li class="px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest border border-tertiary/40 flex items-center justify-between gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-on-surface">#AUD-1479 · DOC_OPEN</span>
+              <span class="px-gutter-xs py-0.5 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container font-mono text-mono-sm">Mismatch</span>
+            </li>
+            <li class="px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest border border-tertiary/40 flex items-center justify-between gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-on-surface">#AUD-1480 · AUTH_OVERRIDE</span>
+              <span class="px-gutter-xs py-0.5 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container font-mono text-mono-sm">Mismatch</span>
+            </li>
+            <li class="px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest border border-tertiary/40 flex items-center justify-between gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-on-surface">#AUD-1481 · TRASH_PURGE</span>
+              <span class="px-gutter-xs py-0.5 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container font-mono text-mono-sm">Mismatch</span>
+            </li>
+          </ul>
+        </div>
+
+        <button type="button" onclick="runVerifyCheck()" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-DEFAULT bg-tertiary-container text-on-tertiary-container border border-tertiary-container hover:bg-error-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">refresh</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Verify again</span>
+        </button>
+      </div>
+
+      <!-- Export Controls -->
+      <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-outline uppercase">Export Audit Trail</span>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" onclick="triggerExport(&#39;CSV&#39;)" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">table_view</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Export CSV</span>
+          </button>
+          <button type="button" onclick="triggerExport(&#39;JSONL&#39;)" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">data_object</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Export JSONL</span>
+          </button>
+        </div>
+
+        <!-- Truncated Export Amber Warning -->
+        <div id="export-truncated-note" hidden role="status" class="p-gutter-sm rounded-DEFAULT bg-warning-container/70 border border-warning/50 flex items-start gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-lg text-warning shrink-0" aria-hidden="true">info</span>
+          <p class="font-body text-body-sm text-on-warning-container">
+            Export truncated (<span class="font-mono">X-Export-Truncated: true</span>). Narrow the date range to export all matching entries.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Entries Card -->
+    <section aria-labelledby="entries-heading" class="rounded-DEFAULT bg-surface-container/80 backdrop-blur-md border border-outline-variant flex flex-col min-w-0 overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <h2 id="entries-heading" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Entries</h2>
+          <span id="entries-count-pill" class="px-gutter-sm py-0.5 rounded-DEFAULT bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface-variant tabular-nums">1,482</span>
+        </div>
+        <span class="font-mono text-mono-sm text-outline">DEBOUNCED · 30 REQ/MIN</span>
+      </header>
+
+      <!-- Filters Bar -->
+      <div class="p-gutter-lg border-b border-outline-variant bg-surface/60 grid grid-cols-4 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Actor</span>
+          <input id="filter-actor" type="text" oninput="debouncedFilter()" placeholder="All actors..." class="w-full px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest text-on-surface font-body text-body-sm border border-outline-variant placeholder:text-outline focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Action</span>
+          <select id="filter-action" onchange="debouncedFilter()" class="w-full px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest text-on-surface font-mono text-mono-sm border border-outline-variant focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value>ALL ACTIONS</option>
+            <option value="DOC_OPEN">DOC_OPEN</option>
+            <option value="AUTH_OVERRIDE">AUTH_OVERRIDE</option>
+            <option value="FOLDER_UNLOCK">FOLDER_UNLOCK</option>
+            <option value="DOC_UPLOAD">DOC_UPLOAD</option>
+            <option value="TRASH_PURGE">TRASH_PURGE</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Outcome</span>
+          <select id="filter-outcome" onchange="debouncedFilter()" class="w-full px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest text-on-surface font-mono text-mono-sm border border-outline-variant focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value>ALL OUTCOMES</option>
+            <option value="ALLOW">ALLOW</option>
+            <option value="DENY">DENY</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Date Range</span>
+          <select id="filter-date" onchange="debouncedFilter()" class="w-full px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container-lowest text-on-surface font-body text-body-sm border border-outline-variant focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value="24h">Last 24 hours</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d" selected>Last 30 days</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Entries Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-outline-variant bg-surface-container-low text-outline font-label text-label-sm uppercase">
+              <th class="px-gutter-md py-gutter-sm">Time (UTC)</th>
+              <th class="px-gutter-sm py-gutter-sm">Actor</th>
+              <th class="px-gutter-sm py-gutter-sm">Action</th>
+              <th class="px-gutter-sm py-gutter-sm">Target</th>
+              <th class="px-gutter-md py-gutter-sm text-right">Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="entries-tbody" class="divide-y divide-outline-variant/60">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Cursor Paging Footer -->
+      <footer class="px-gutter-lg py-gutter-md bg-surface-container-low border-t border-outline-variant flex items-center justify-between gap-gutter-md">
+        <span id="paging-status" class="font-mono text-mono-sm text-outline tabular-nums">Showing 6 of 1,482 entries</span>
+        <button id="load-more-btn" type="button" onclick="loadMoreEntries()" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-DEFAULT bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary font-label text-label-lg transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">expand_more</span>
+          <span>Load more entries</span>
+        </button>
+      </footer>
+    </section>
+      </main>
+    </section>
+  </div>
+
+  <!-- Bottom OS Dock / Taskbar -->
+  <footer class="h-11 px-gutter-lg border-t border-outline-variant bg-surface-container-lowest flex items-center justify-between gap-gutter-md">
+    <div class="flex items-center gap-gutter-sm">
+      <a href="../auditor-audit-log/AuditorAuditLog.html" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface border border-outline-variant hover:border-primary">
+        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">fact_check</span>
+        <span class="font-mono text-mono-sm">Audit Log</span>
+      </a>
+      <a href="../admin-alerts/AdminAlerts.html" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-DEFAULT bg-surface-container text-on-surface border border-outline-variant hover:border-primary">
+        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">notifications_active</span>
+        <span class="font-mono text-mono-sm">Alerts</span>
+      </a>
+    </div>
+    <span class="font-mono text-mono-sm text-outline tabular-nums">AUDIT: ON · 2026-12-19 18:59 UTC</span>
+  </footer>
+
+  <!-- Entry Detail Drawer -->
+  <aside id="entry-drawer" hidden aria-labelledby="drawer-title" class="fixed inset-y-0 right-0 z-30 w-full max-w-md bg-surface-container border-l border-outline-variant flex flex-col justify-between">
+    <header class="px-gutter-lg py-gutter-md bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">receipt_long</span>
+        <h2 id="drawer-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface truncate">Entry #AUD-1482</h2>
+      </div>
+      <button type="button" onclick="closeDrawer()" aria-label="Close entry drawer" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div id="drawer-body" class="flex-1 p-gutter-lg flex flex-col gap-gutter-md overflow-y-auto">
+      <!-- Populated by JS -->
+    </div>
+
+    <footer class="px-gutter-lg py-gutter-md bg-surface-container-low border-t border-outline-variant flex items-center justify-end">
+      <button type="button" onclick="closeDrawer()" class="px-gutter-lg py-gutter-sm rounded-DEFAULT bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary font-label text-label-lg">
+        Close
+      </button>
+    </footer>
+  </aside>
+
+  <script>
+    const allEntries = [
+      {
+        id: 'AUD-1482',
+        time: '2026-12-19 18:18:04',
+        actor: 'M. Vance (FBI-4092)',
+        action: 'AUTH_OVERRIDE',
+        target: '/Counterintelligence/Asset_Vetting_Dossier.docx',
+        outcome: 'ALLOW',
+        alert: 'ALT-2026-091 · Authorization code override',
+        details: 'User presented valid 6-character override code to unlock restricted dossier above session clearance.',
+        hash: '8f94e2c1a04b9d771e30f9c2a55d110e8a4b7c3d9e1f2a0b4c5d6e7f8a9b7b3d',
+        prevHash: '3a11c9f08b22e441d908a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abc'
+      },
+      {
+        id: 'AUD-1481',
+        time: '2026-12-19 17:51:29',
+        actor: 'M. Vance (FBI-4092)',
+        action: 'TRASH_PURGE',
+        target: '/Trash_Bin/Draft_Wiretap_Log_04.pdf',
+        outcome: 'ALLOW',
+        alert: 'None',
+        details: 'Cryptographic shred confirmed on deleted draft dossier.',
+        hash: '3a11c9f08b22e441d908a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abc',
+        prevHash: '7c44d8e12f33a901b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5'
+      },
+      {
+        id: 'AUD-1480',
+        time: '2026-12-19 17:44:12',
+        actor: 'Dir. K. Reyes (FBI-1021)',
+        action: 'FOLDER_UNLOCK',
+        target: '/04_Operation_Nightwatch',
+        outcome: 'DENY',
+        alert: 'ALT-2026-089 · Invalid folder authorization code',
+        details: 'Attempted folder unlock failed authorization code check (1/3 attempts).',
+        hash: '7c44d8e12f33a901b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5',
+        prevHash: '5e22b7a90c11d334f5e6d7c8b9a0f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c'
+      },
+      {
+        id: 'AUD-1479',
+        time: '2026-12-19 16:30:55',
+        actor: 'SAC E. Thorne (FBI-2084)',
+        action: 'DOC_OPEN',
+        target: '/Counterintelligence/Signal_Intercept_409B.pdf',
+        outcome: 'ALLOW',
+        alert: 'None',
+        details: 'Document opened with inline redaction policy enforced and session watermark applied.',
+        hash: '5e22b7a90c11d334f5e6d7c8b9a0f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c',
+        prevHash: '1b90f3d44e55c667a8b9c0d1e2f3a4b5c6d7e8f90123456789abcdef01234567'
+      },
+      {
+        id: 'AUD-1478',
+        time: '2026-12-19 15:12:08',
+        actor: 'M. Vance (FBI-4092)',
+        action: 'DOC_UPLOAD',
+        target: '/Compliance_Legal/SOC2_Compliance_Audit.pdf',
+        outcome: 'ALLOW',
+        alert: 'None',
+        details: 'Encrypted upload ingested (AES-256) and indexed for audit.',
+        hash: '1b90f3d44e55c667a8b9c0d1e2f3a4b5c6d7e8f90123456789abcdef01234567',
+        prevHash: '9d88a1c22b33e445f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b'
+      },
+      {
+        id: 'AUD-1477',
+        time: '2026-12-19 14:05:41',
+        actor: 'SecOps Auto (SYS-0001)',
+        action: 'DOC_OPEN',
+        target: '/Field_Forensics/Ballistics_Lab_Report_19.pdf',
+        outcome: 'ALLOW',
+        alert: 'None',
+        details: 'Automated integrity checksum verification completed.',
+        hash: '9d88a1c22b33e445f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b',
+        prevHash: '4c77e5b66a77d889e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3'
+      }
+    ];
+
+    const extraEntries = [
+      {
+        id: 'AUD-1476',
+        time: '2026-12-19 12:48:19',
+        actor: 'Dir. K. Reyes (FBI-1021)',
+        action: 'DOC_OPEN',
+        target: '/Public_Briefings/FOIA_Release_2026_Q4.pdf',
+        outcome: 'ALLOW',
+        alert: 'None',
+        details: 'Declassified briefing accessed for external distribution check.',
+        hash: '4c77e5b66a77d889e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3',
+        prevHash: '2f66d4a55c66b778d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2'
+      },
+      {
+        id: 'AUD-1475',
+        time: '2026-12-19 11:15:02',
+        actor: 'SAC E. Thorne (FBI-2084)',
+        action: 'AUTH_OVERRIDE',
+        target: '/04_Operation_Nightwatch/Nightwatch_Directive_01.pdf',
+        outcome: 'DENY',
+        alert: 'ALT-2026-085 · Expired override token',
+        details: 'Override rejected due to expired single-use authorization code.',
+        hash: '2f66d4a55c66b778d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2',
+        prevHash: '0e55c3b44a55d667c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1'
+      }
+    ];
+
+    let visibleLimit = 6;
+    let isBroken = false;
+    let debounceTimer = null;
+
+    function toggleBrokenState() {
+      isBroken = !isBroken;
+      document.getElementById('integrity-intact').hidden = isBroken;
+      document.getElementById('integrity-broken').hidden = !isBroken;
+      const badge = document.getElementById('integrity-badge');
+      const btn = document.getElementById('demo-state-btn');
+      if (isBroken) {
+        badge.textContent = 'BROKEN';
+        badge.className = 'px-gutter-sm py-0.5 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container border border-tertiary/30 font-mono text-mono-sm';
+        btn.textContent = 'Restore Intact State';
+      } else {
+        badge.textContent = 'VERIFIED';
+        badge.className = 'px-gutter-sm py-0.5 rounded-DEFAULT bg-success-container text-on-success-container border border-success/30 font-mono text-mono-sm';
+        btn.textContent = 'Simulate Chain Break';
+      }
+    }
+
+    function runVerifyCheck() {
+      renderEntries();
+    }
+
+    function triggerExport(format) {
+      const dateRange = document.getElementById('filter-date').value;
+      const note = document.getElementById('export-truncated-note');
+      // Show amber X-Export-Truncated note when exporting wide date ranges
+      note.hidden = dateRange === '24h';
+    }
+
+    function debouncedFilter() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(renderEntries, 250);
+    }
+
+    function loadMoreEntries() {
+      if (allEntries.length < 8) {
+        allEntries.push(...extraEntries);
+      }
+      visibleLimit += 2;
+      renderEntries();
+    }
+
+    function openDrawer(id) {
+      const entry = allEntries.find(e => e.id === id);
+      if (!entry) return;
+      document.getElementById('drawer-title').textContent = `Entry #${entry.id}`;
+      document.getElementById('drawer-body').innerHTML = `
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Time (UTC)</span>
+          <span class="font-mono text-mono-sm text-on-surface tabular-nums">${entry.time}</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Actor</span>
+          <span class="font-body text-body-md text-on-surface">${entry.actor}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-outline uppercase">Action</span>
+            <span class="font-mono text-mono-sm text-primary">${entry.action}</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-outline uppercase">Outcome</span>
+            <span class="font-mono text-mono-sm ${entry.outcome === 'DENY' ? 'text-tertiary' : 'text-success'}">${entry.outcome}</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Target</span>
+          <span class="font-mono text-mono-sm text-on-surface break-all">${entry.target}</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Related Alert</span>
+          <span class="font-body text-body-sm ${entry.alert === 'None' ? 'text-outline' : 'text-tertiary'}">${entry.alert}</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Details</span>
+          <p class="font-body text-body-sm text-on-surface-variant leading-relaxed">${entry.details}</p>
+        </div>
+        <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+          <span class="font-label text-label-sm text-outline uppercase">Entry Hash</span>
+          <code class="font-mono text-mono-sm text-on-surface-variant break-all bg-surface-container-lowest p-gutter-sm rounded-DEFAULT border border-outline-variant">${entry.hash}</code>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-outline uppercase">Previous Entry Hash</span>
+          <code class="font-mono text-mono-sm text-outline break-all bg-surface-container-lowest p-gutter-sm rounded-DEFAULT border border-outline-variant">${entry.prevHash}</code>
+        </div>
+      `;
+      document.getElementById('entry-drawer').hidden = false;
+    }
+
+    function closeDrawer() {
+      document.getElementById('entry-drawer').hidden = true;
+    }
+
+    function renderEntries() {
+      const actor = document.getElementById('filter-actor').value.trim().toLowerCase();
+      const action = document.getElementById('filter-action').value;
+      const outcome = document.getElementById('filter-outcome').value;
+
+      const filtered = allEntries.filter(e =>
+        (!actor || e.actor.toLowerCase().includes(actor)) &&
+        (!action || e.action === action) &&
+        (!outcome || e.outcome === outcome)
+      );
+
+      const shown = filtered.slice(0, visibleLimit);
+      document.getElementById('paging-status').textContent = `Showing ${shown.length} of 1,482 entries`;
+
+      document.getElementById('entries-tbody').innerHTML = shown.map(e => `
+        <tr
+          onclick="openDrawer('${e.id}')"
+          class="hover:bg-surface-container-high/70 cursor-pointer transition-colors duration-state-change"
+        >
+          <td class="px-gutter-lg py-gutter-sm font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">${e.time}</td>
+          <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface whitespace-nowrap">${e.actor}</td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-primary whitespace-nowrap">${e.action}</td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant truncate max-w-xs">${e.target}</td>
+          <td class="px-gutter-lg py-gutter-sm text-right whitespace-nowrap">
+            <span class="inline-block px-gutter-sm py-0.5 rounded-DEFAULT font-mono text-mono-sm border ${
+              e.outcome === 'DENY'
+                ? 'bg-tertiary-container text-on-tertiary-container border-tertiary/30'
+                : 'bg-success-container text-on-success-container border-success/30'
+            }">${e.outcome}</span>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="px-gutter-lg py-gutter-xl text-center font-body text-body-sm text-outline">No matching audit entries.</td></tr>`;
+    }
+
+    renderEntries();
+  </script>
+
+
+</body></html>
