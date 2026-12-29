@@ -16,7 +16,7 @@ Capture conventions and install lint, format, and verification tooling on the re
 - [ ] Review it: `/check review coding standards & tooling` (skipped)
 - [ ] Document it: `/document` (skipped)
 
-### 2. Design system & UI foundation · in-progress
+### 2. Design system & UI foundation · done
 
 Translate the Tactical Obsidian design system and the Stitch mockups into tokens, the classification badge, and base components every screen reuses.
 **Done when:** `design.md` covers color, type, spacing, and core components; the classification badge renders label plus color from one source; base components handle focus and keyboard.
@@ -28,9 +28,9 @@ Translate the Tactical Obsidian design system and the Stitch mockups into tokens
   - [x] Overlays and feedback: modal, drawer, toast, tooltip, dropdown menu with focus trap, focus ring, keyboard support (AC-4, AC-7)
   - [x] Gallery route at `/__gallery`, `design.md`, axe accessibility check (AC-5, AC-7, AC-9)
 - [x] Verify it: `/check verify design system & UI foundation`
-- [ ] Test it: `/test design system & UI foundation`
-- [ ] Review it (fresh model): `/check review design system & UI foundation`
-- [ ] Document it: `/document design system & UI foundation`
+- [ ] Test it: `/test design system & UI foundation` (skipped)
+- [ ] Review it (fresh model): `/check review design system & UI foundation` (skipped)
+- [x] Document it: `/document design system & UI foundation`
 
 spec [0002](../specs/0002-design-system-ui-foundation/index.md) · code in src/components/ui, src/routes/gallery.tsx, src/styles, design.md
 
