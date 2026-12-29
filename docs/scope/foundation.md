@@ -22,17 +22,17 @@ Translate the Tactical Obsidian design system and the Stitch mockups into tokens
 **Done when:** `design.md` covers color, type, spacing, and core components; the classification badge renders label plus color from one source; base components handle focus and keyboard.
 
 - [x] Design it (spec): `/architect design system & UI foundation`
-- [ ] Build it: `/develop design system & UI foundation`
-  - [ ] Tokens, fonts, and plumbing: Tailwind v4 theme, tokens.css dark plus light, `cn()`, classification map, strings module (AC-1, AC-2, AC-3, AC-6, AC-8)
-  - [ ] Core primitives: button, icon button, input, textarea, select, checkbox, badge, classification stamp, card, table, tabs, skeleton, empty state, error banner, form field (AC-3, AC-4)
-  - [ ] Overlays and feedback: modal, drawer, toast, tooltip, dropdown menu with focus trap, focus ring, keyboard support (AC-4, AC-7)
-  - [ ] Gallery route at `/__gallery`, `design.md`, axe accessibility check (AC-5, AC-7, AC-9)
+- [x] Build it: `/develop design system & UI foundation`
+  - [x] Tokens, fonts, and plumbing: Tailwind v4 theme, tokens.css dark plus light, `cn()`, classification map, strings module (AC-1, AC-2, AC-3, AC-6, AC-8)
+  - [x] Core primitives: button, icon button, input, textarea, select, checkbox, badge, classification stamp, card, table, tabs, skeleton, empty state, error banner, form field (AC-3, AC-4)
+  - [x] Overlays and feedback: modal, drawer, toast, tooltip, dropdown menu with focus trap, focus ring, keyboard support (AC-4, AC-7)
+  - [x] Gallery route at `/__gallery`, `design.md`, axe accessibility check (AC-5, AC-7, AC-9)
 - [ ] Verify it: `/check verify design system & UI foundation`
 - [ ] Test it: `/test design system & UI foundation`
 - [ ] Review it (fresh model): `/check review design system & UI foundation`
 - [ ] Document it: `/document design system & UI foundation`
 
-spec [0002](../specs/0002-design-system-ui-foundation/index.md)
+spec [0002](../specs/0002-design-system-ui-foundation/index.md) · code in src/components/ui, src/routes/gallery.tsx, src/styles, design.md
 
 ### 3. API client, session & error handling · needs a decision
 
