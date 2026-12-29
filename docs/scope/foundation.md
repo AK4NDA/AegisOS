@@ -40,14 +40,14 @@ The single HTTP layer: credentials, JSON and multipart and blob handling, typed 
 **Done when:** every screen can call the API through one client; 401, 403 enrollment, 429 lockout and rate limit, 413/415, 422, and 500 integrity errors route to the right UI state; gating helpers match spec sections 2 and 4.2.
 
 - [x] Design it (spec): `/architect api client, session & error handling`
-- [ ] Build it: `/develop api client, session & error handling`
-  - [ ] Plumbing: install router and query deps, env config with startup validation, fetch wrapper and `ApiError` (AC-1, AC-2)
-  - [ ] Error routing: status plus reason action map, session clearing, navigation, lockout and integrity handling, 422 field helper (AC-3)
-  - [ ] Session and auth: typed `/v1/auth` endpoints, `/me` bootstrap, step up grant holder (AC-4, AC-5, AC-7)
-  - [ ] Gating, providers and tests: `can()` and `clearanceAtLeast()`, QueryClient and router wiring, error boundary, Vitest and MSW coverage (AC-6, AC-8, AC-9, AC-10)
+- [x] Build it: `/develop api client, session & error handling`
+  - [x] Plumbing: install router and query deps, env config with startup validation, fetch wrapper and `ApiError` (AC-1, AC-2)
+  - [x] Error routing: status plus reason action map, session clearing, navigation, lockout and integrity handling, 422 field helper (AC-3)
+  - [x] Session and auth: typed `/v1/auth` endpoints, `/me` bootstrap, step up grant holder (AC-4, AC-5, AC-7)
+  - [x] Gating, providers and tests: `can()` and `clearanceAtLeast()`, QueryClient and router wiring, error boundary, Vitest and MSW coverage (AC-6, AC-8, AC-9, AC-10)
 - [ ] Verify it: `/check verify api client, session & error handling`
 - [ ] Test it: `/test api client, session & error handling`
 - [ ] Review it (fresh model): `/check review api client, session & error handling`
 - [ ] Document it: `/document api client, session & error handling`
 
-spec [0003](../specs/0003-api-client-session-error-handling/index.md)
+spec [0003](../specs/0003-api-client-session-error-handling/index.md) · code in src/infrastructure/api, src/infrastructure/session.ts, src/domain/gating.ts, src/presentation, src/routes

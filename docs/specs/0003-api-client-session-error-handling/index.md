@@ -1,7 +1,7 @@
 # 0003. API client, session and error handling
 
 **Date**: 2026-12-29
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

@@ -1,0 +1,79 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useSyncExternalStore } from 'react'
+import { me, logout } from '../infrastructure/api/auth'
+import { ApiError, type UserProfile } from '../infrastructure/api/types'
+import {
+  clearAnonymousOverride,
+  isAnonymousOverride,
+  markAnonymous,
+  subscribeSession,
+} from '../infrastructure/session'
+import { queryKeys } from '../infrastructure/query-client'
+
+export type SessionStatus = 'unknown' | 'anonymous' | 'enrolling' | 'active' | 'bootstrapError'
+
+export interface SessionState {
+  status: SessionStatus
+  profile: UserProfile | null
+  error: unknown
+  retry: () => void
+}
+
+export function sessionQueryOptions() {
+  return {
+    queryKey: queryKeys.authMe,
+    queryFn: () => me(),
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  }
+}
+
+export function useSession(): SessionState {
+  const anonymous = useSyncExternalStore(subscribeSession, isAnonymousOverride)
+  const query = useQuery({ ...sessionQueryOptions(), enabled: !anonymous })
+  const retry = useCallback(() => void query.refetch(), [query])
+
+  if (anonymous) {
+    return { status: 'anonymous', profile: null, error: null, retry }
+  }
+  if (query.isPending) {
+    return { status: 'unknown', profile: null, error: null, retry }
+  }
+  if (query.data) {
+    return {
+      status: query.data.mfa_enrolled ? 'active' : 'enrolling',
+      profile: query.data,
+      error: null,
+      retry,
+    }
+  }
+  if (query.error instanceof ApiError && query.error.status === 401) {
+    return { status: 'anonymous', profile: null, error: query.error, retry }
+  }
+  return { status: 'bootstrapError', profile: null, error: query.error, retry }
+}
+
+export function clearSessionState(queryClient: ReturnType<typeof useQueryClient>): void {
+  markAnonymous()
+  queryClient.removeQueries({ queryKey: ['auth'] })
+}
+
+export function acceptProfile(
+  queryClient: ReturnType<typeof useQueryClient>,
+  profile: UserProfile,
+): void {
+  clearAnonymousOverride()
+  queryClient.setQueryData(queryKeys.authMe, profile)
+}
+
+export function useSignOut(): () => Promise<void> {
+  const queryClient = useQueryClient()
+  return useCallback(async () => {
+    try {
+      await logout()
+    } catch {
+      // Logout failure still clears local session state.
+    }
+    clearSessionState(queryClient)
+  }, [queryClient])
+}
