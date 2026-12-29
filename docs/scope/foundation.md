@@ -48,6 +48,6 @@ The single HTTP layer: credentials, JSON and multipart and blob handling, typed 
 - [x] Verify it: `/check verify api client, session & error handling`
 - [x] Test it: `/test api client, session & error handling`
 - [x] Review it (fresh model): `/check review api client, session & error handling`
-- [ ] Document it: `/document api client, session & error handling`
+- [x] Document it: `/document api client, session & error handling`
 
 spec [0003](../specs/0003-api-client-session-error-handling/index.md) · code in src/infrastructure/api, src/infrastructure/session.ts, src/domain/gating.ts, src/presentation, src/routes
