@@ -1,6 +1,15 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import { cn } from '../../lib/utils'
+import { subscribeToasts } from './toast-bus'
 
 const toastVariants = cva(
   'flex w-full items-start gap-gutter-sm rounded-md border px-gutter-md py-gutter-sm shadow-lg',
@@ -56,6 +65,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(() => ({ toast }), [toast])
+
+  useEffect(() => subscribeToasts(toast), [toast])
 
   return (
     <ToastContext.Provider value={value}>

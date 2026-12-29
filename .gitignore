@@ -28,3 +28,5 @@ frontend-product-spec.md
 *.njsproj
 *.sln
 *.sw?
+design.md
+CHANGELOG.md

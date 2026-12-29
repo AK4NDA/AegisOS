@@ -30,6 +30,20 @@ export const strings = {
   'errorBanner.title': 'Something went wrong',
   'errorBanner.description': 'The request could not be completed. Try again.',
 
+  'error.sessionExpired': 'Your session has expired. Please sign in again.',
+  'error.rateLimited': 'Too many requests. Please wait a moment and try again.',
+  'error.integrityFailed': 'Stored file integrity check failed. Contact an administrator.',
+  'error.bootstrap': 'Could not reach the server. Check your connection and try again.',
+
+  'auth.signInTitle': 'Sign in',
+  'auth.mfaTitle': 'Two factor verification',
+  'auth.enrollTitle': 'Set up two factor authentication',
+  'auth.comingSoon': 'This screen is built in a later feature.',
+
+  'shell.navLabel': 'Primary',
+  'shell.logout': 'Log out',
+  'shell.placeholder': 'This area is built in a later feature.',
+
   'gallery.title': 'AegisOS Design System',
   'gallery.subtitle': 'Tactical Obsidian tokens and core components',
 } as const

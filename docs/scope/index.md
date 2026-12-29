@@ -13,7 +13,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | --- | ------------------------------------ | ---------- | ------- |
 | 1   | Coding standards & tooling           | Foundation | done    |
 | 2   | Design system & UI foundation        | Foundation | done    |
-| 3   | API client, session & error handling | Foundation | planned |
+| 3   | API client, session & error handling | Foundation | done    |
 | 4   | Sign in, MFA challenge & logout      | Slice 1    | planned |
 | 5   | MFA enrollment gate                  | Slice 1    | planned |
 | 6   | App shell & session handling         | Slice 1    | planned |
@@ -33,7 +33,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## Epics
 
-- [Foundation](foundation.md): tooling, design system, API client. 2 of 3 done.
+- [Foundation](foundation.md): tooling, design system, API client. 3 of 3 done.
 - [Auth](auth.md): sign in, MFA, app shell, session rules. 0 of 3 done.
 - [Vault](vault.md): officer browse, detail, downloads, upload, versions, folders, shares, search. 0 of 8 done.
 - [Admin](admin.md): user administration and alerts. 0 of 2 done.
