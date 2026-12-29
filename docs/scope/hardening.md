@@ -8,4 +8,5 @@ Slice 7: the pass that makes the whole product trustworthy. Accessibility, respo
 
 Cross cut sweep: WCAG AA on the classification palette, keyboard navigable tables and dialogs, usable at 1280 px, server side paging verified, no console leakage of titles, CSP and referrer headers, and a README demo walkthrough against the seed data.
 **Done when:** AC-P1 through AC-P5 hold: the demo seed walkthrough works for officer, admin, and auditor; `/check verify` records evidence; no token appears in web storage.
+
 - [ ] Design it (spec): `/architect hardening pass`
