@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import type { ReactNode } from 'react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createQueryClient } from '../infrastructure/query-client'
+import type { UserProfile } from '../infrastructure/api/types'
+import { EnrollGuard, GuestOnly, RequireAuth } from './guards'
+
+const BASE = 'http://localhost:3000'
+const server = setupServer()
+
+const user: UserProfile = {
+  id: 'u1',
+  username: 'officer',
+  email: 'o@example.com',
+  display_name: 'Officer One',
+  role: 'user',
+  clearance: 3,
+  is_active: true,
+  mfa_enrolled: true,
+  created_at: '2026-01-01T00:00:00Z',
+}
+
+const enrolling: UserProfile = { ...user, mfa_enrolled: false }
+
+const LANDING_ROUTES = [
+  { path: '/login', element: <div>login page</div> },
+  { path: '/mfa', element: <div>mfa page</div> },
+  { path: '/mfa/enroll', element: <div>enroll page</div> },
+  { path: '/profile', element: <div>profile page</div> },
+  { path: '/vault', element: <div>vault page</div> },
+]
+
+function meHandler(body: Parameters<typeof HttpResponse.json>[0], status = 200) {
+  return http.get(`${BASE}/v1/auth/me`, () => HttpResponse.json(body, { status }))
+}
+
+function renderGuard(
+  element: ReactNode,
+  { at = '/vault', route = at }: { at?: string; route?: string } = {},
+) {
+  const queryClient = createQueryClient()
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[route]}>
+        <Routes>
+          <Route path={at} element={element} />
+          {LANDING_ROUTES.filter((r) => r.path !== at).map((r) => (
+            <Route key={r.path} path={r.path} element={r.element} />
+          ))}
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+beforeAll(() => {
+  vi.stubEnv('VITE_API_BASE_URL', `${BASE}/v1`)
+  server.listen({ onUnhandledFrame: 'error' })
+})
+afterEach(() => {
+  cleanup()
+  server.resetHandlers()
+})
+afterAll(() => {
+  server.close()
+  vi.unstubAllEnvs()
+})
+
+describe('RequireAuth', () => {
+  it('redirects to /login when /me returns 401', async () => {
+    server.use(meHandler({ detail: 'Not authenticated' }, 401))
+    renderGuard(
+      <RequireAuth>
+        <div>protected content</div>
+      </RequireAuth>,
+    )
+    expect(await screen.findByText('login page')).toBeTruthy()
+  })
+
+  it('renders children when the session is active', async () => {
+    server.use(meHandler(user))
+    renderGuard(
+      <RequireAuth>
+        <div>protected content</div>
+      </RequireAuth>,
+    )
+    expect(await screen.findByText('protected content')).toBeTruthy()
+  })
+
+  it('redirects to /mfa/enroll when the profile is not enrolled', async () => {
+    server.use(meHandler(enrolling))
+    renderGuard(
+      <RequireAuth>
+        <div>protected content</div>
+      </RequireAuth>,
+    )
+    expect(await screen.findByText('enroll page')).toBeTruthy()
+  })
+
+  it('shows a retryable error when bootstrap fails, then recovers', async () => {
+    server.use(meHandler({ detail: 'boom' }, 500))
+    const user_ = userEvent.setup()
+    renderGuard(
+      <RequireAuth>
+        <div>protected content</div>
+      </RequireAuth>,
+    )
+    expect(await screen.findByText('Something went wrong')).toBeTruthy()
+    server.use(meHandler(user))
+    await user_.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('protected content')).toBeTruthy()
+  })
+})
+
+describe('GuestOnly', () => {
+  it('redirects an active user to the role landing route', async () => {
+    server.use(meHandler(user))
+    renderGuard(
+      <GuestOnly>
+        <div>login form</div>
+      </GuestOnly>,
+      { at: '/login', route: '/login' },
+    )
+    expect(await screen.findByText('vault page')).toBeTruthy()
+  })
+
+  it('redirects an enrolling session to /mfa/enroll', async () => {
+    server.use(meHandler(enrolling))
+    renderGuard(
+      <GuestOnly>
+        <div>login form</div>
+      </GuestOnly>,
+      { at: '/login', route: '/login' },
+    )
+    expect(await screen.findByText('enroll page')).toBeTruthy()
+  })
+
+  it('renders children for an anonymous visitor', async () => {
+    server.use(meHandler({ detail: 'Not authenticated' }, 401))
+    renderGuard(
+      <GuestOnly>
+        <div>login form</div>
+      </GuestOnly>,
+      { at: '/login', route: '/login' },
+    )
+    expect(await screen.findByText('login form')).toBeTruthy()
+  })
+})
+
+describe('EnrollGuard', () => {
+  it('renders children when the session is enrolling', async () => {
+    server.use(meHandler(enrolling))
+    renderGuard(
+      <EnrollGuard>
+        <div>enroll form</div>
+      </EnrollGuard>,
+      { at: '/mfa/enroll', route: '/mfa/enroll' },
+    )
+    expect(await screen.findByText('enroll form')).toBeTruthy()
+  })
+
+  it('redirects an active session to the role landing route', async () => {
+    server.use(meHandler(user))
+    renderGuard(
+      <EnrollGuard>
+        <div>enroll form</div>
+      </EnrollGuard>,
+      { at: '/mfa/enroll', route: '/mfa/enroll' },
+    )
+    expect(await screen.findByText('vault page')).toBeTruthy()
+  })
+
+  it('redirects an anonymous visitor to /login', async () => {
+    server.use(meHandler({ detail: 'Not authenticated' }, 401))
+    renderGuard(
+      <EnrollGuard>
+        <div>enroll form</div>
+      </EnrollGuard>,
+      { at: '/mfa/enroll', route: '/mfa/enroll' },
+    )
+    expect(await screen.findByText('login page')).toBeTruthy()
+  })
+})

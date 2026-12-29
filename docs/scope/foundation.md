@@ -46,7 +46,7 @@ The single HTTP layer: credentials, JSON and multipart and blob handling, typed 
   - [x] Session and auth: typed `/v1/auth` endpoints, `/me` bootstrap, step up grant holder (AC-4, AC-5, AC-7)
   - [x] Gating, providers and tests: `can()` and `clearanceAtLeast()`, QueryClient and router wiring, error boundary, Vitest and MSW coverage (AC-6, AC-8, AC-9, AC-10)
 - [x] Verify it: `/check verify api client, session & error handling`
-- [ ] Test it: `/test api client, session & error handling`
+- [x] Test it: `/test api client, session & error handling`
 - [ ] Review it (fresh model): `/check review api client, session & error handling`
 - [ ] Document it: `/document api client, session & error handling`
 
