@@ -4,7 +4,7 @@ The ground every later slice stands on: project conventions, the visual language
 
 ## Features
 
-### 1. Coding standards & tooling · in-progress
+### 1. Coding standards & tooling · done
 
 Capture conventions and install lint, format, and verification tooling on the real Vite scaffold so every later slice builds on enforced standards.
 **Done when:** root `AGENTS.md` reflects the real stack and commands, and lint plus typecheck run clean.
@@ -12,9 +12,9 @@ Capture conventions and install lint, format, and verification tooling on the re
 - [x] Capture conventions + tooling choices: `/audit`
 - [x] Install the tooling: `/develop coding standards & tooling`
 - [x] Verify it: `/check verify coding standards & tooling`
-- [ ] Test it: `/test coding standards & tooling`
-- [ ] Review it: `/check review coding standards & tooling`
-- [ ] Document it: `/document`
+- [ ] Test it: `/test coding standards & tooling` (skipped)
+- [ ] Review it: `/check review coding standards & tooling` (skipped)
+- [ ] Document it: `/document` (skipped)
 
 ### 2. Design system & UI foundation · needs a decision
 
