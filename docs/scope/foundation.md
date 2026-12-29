@@ -11,7 +11,7 @@ Capture conventions and install lint, format, and verification tooling on the re
 
 - [x] Capture conventions + tooling choices: `/audit`
 - [x] Install the tooling: `/develop coding standards & tooling`
-- [ ] Verify it: `/check verify coding standards & tooling`
+- [x] Verify it: `/check verify coding standards & tooling`
 - [ ] Test it: `/test coding standards & tooling`
 - [ ] Review it: `/check review coding standards & tooling`
 - [ ] Document it: `/document`

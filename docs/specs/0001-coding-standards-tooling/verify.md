@@ -4,12 +4,12 @@ _Steps derived from the scope Done when line (no spec exists for this feature). 
 
 ## Commands
 
-- [ ] `pnpm lint` → exits clean, no warnings → Done when
-- [ ] `pnpm format:check` → all matched files correctly formatted → Done when
-- [ ] `pnpm typecheck` → `tsc -b` clean with `strict: true` in both tsconfigs → Done when
-- [ ] `pnpm test` → vitest exits 0 → Done when
-- [ ] `pnpm build` → production build succeeds → Done when
-- [ ] `git commit` (any small change) → `.husky/pre-commit` runs lint + format:check + typecheck and blocks on failure → Done when
+- [x] `pnpm lint` → exits clean, no warnings → Done when
+- [x] `pnpm format:check` → all matched files correctly formatted → Done when
+- [x] `pnpm typecheck` → `tsc -b` clean with `strict: true` in both tsconfigs → Done when
+- [x] `pnpm test` → vitest exits 0 → Done when
+- [x] `pnpm build` → production build succeeds → Done when
+- [x] `git commit` (any small change) → `.husky/pre-commit` runs lint + format:check + typecheck and blocks on failure → Done when
 
 ## Acceptance-criteria coverage
 
