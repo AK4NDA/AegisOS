@@ -34,7 +34,7 @@ Translate the Tactical Obsidian design system and the Stitch mockups into tokens
 
 spec [0002](../specs/0002-design-system-ui-foundation/index.md) · code in src/components/ui, src/routes/gallery.tsx, src/styles, design.md
 
-### 3. API client, session & error handling · in-progress
+### 3. API client, session & error handling · done
 
 The single HTTP layer: credentials, JSON and multipart and blob handling, typed errors, the global interceptors from spec section 6.1, `/me` bootstrap, and the `can` / `clearanceAtLeast` gating helpers.
 **Done when:** every screen can call the API through one client; 401, 403 enrollment, 429 lockout and rate limit, 413/415, 422, and 500 integrity errors route to the right UI state; gating helpers match spec sections 2 and 4.2.
