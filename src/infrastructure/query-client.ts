@@ -5,6 +5,13 @@ export const queryKeys = {
   authMe: ['auth', 'me'] as const,
 }
 
+export function invalidateByPrefix(
+  queryClient: QueryClient,
+  prefix: readonly unknown[],
+): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: prefix })
+}
+
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
