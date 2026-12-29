@@ -1,0 +1,124 @@
+/* AegisOS Tactical Obsidian tokens.
+   Dark is the default theme (:root). The .light class on <html> swaps to the
+   light set. Both sets are generated from the same structure so they cannot drift. */
+
+:root {
+  /* brand and status */
+  --primary: #6ba888;
+  --on-primary: #0b120e;
+  --primary-container: #166534;
+  --on-primary-container: #ecfdf5;
+  --secondary: #88b39b;
+  --on-secondary: #0b120e;
+  --secondary-container: #18201c;
+  --on-secondary-container: #bfcac4;
+  --tertiary: #ffb4ab;
+  --on-tertiary: #690005;
+  --tertiary-container: #d52022;
+  --on-tertiary-container: #ffecea;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --warning: #f59e0b;
+  --on-warning: #191c20;
+  --warning-container: #451a03;
+  --on-warning-container: #fde68a;
+  --success: #10b981;
+  --on-success: #052e16;
+  --success-container: #064e3b;
+  --on-success-container: #a7f3d0;
+
+  /* surfaces (obsidian tiers) */
+  --background: #0f1412;
+  --on-background: #e3eae6;
+  --surface: #0f1412;
+  --surface-dim: #0f1412;
+  --surface-bright: #2d3a33;
+  --surface-container-lowest: #0b0f0d;
+  --surface-container-low: #141a17;
+  --surface-container: #18201c;
+  --surface-container-high: #1f2924;
+  --surface-container-highest: #27332d;
+  --on-surface: #e3eae6;
+  --surface-variant: #2b3831;
+  --on-surface-variant: #bfcac4;
+  --outline: #84948b;
+  --outline-variant: #2b3831;
+  --inverse-surface: #e3eae6;
+  --inverse-on-surface: #1f2924;
+  --inverse-primary: #1f2924;
+  --shadow: #000000;
+  --scrim: #000000;
+
+  /* classification levels 1 to 5: accent for borders and fills, ink for text */
+  --level-1: #94a3b8;
+  --level-1-ink: #e2e8f0;
+  --level-2: #10b981;
+  --level-2-ink: #6ee7b7;
+  --level-3: #f59e0b;
+  --level-3-ink: #fcd34d;
+  --level-4: #f97316;
+  --level-4-ink: #fdba74;
+  --level-5: #d52022;
+  --level-5-ink: #ffb4ab;
+}
+
+.light {
+  --primary: #166534;
+  --on-primary: #ecfdf5;
+  --primary-container: #dcfce7;
+  --on-primary-container: #14532d;
+  --secondary: #3e7c59;
+  --on-secondary: #f0fdf4;
+  --secondary-container: #e7efe9;
+  --on-secondary-container: #33473c;
+  --tertiary: #b91c1c;
+  --on-tertiary: #ffecea;
+  --tertiary-container: #fecaca;
+  --on-tertiary-container: #7f1d1d;
+  --error: #b91c1c;
+  --on-error: #ffecea;
+  --error-container: #fee2e2;
+  --on-error-container: #7f1d1d;
+  --warning: #b45309;
+  --on-warning: #fffbeb;
+  --warning-container: #fef3c7;
+  --on-warning-container: #78350f;
+  --success: #047857;
+  --on-success: #ecfdf5;
+  --success-container: #d1fae5;
+  --on-success-container: #064e3b;
+
+  --background: #f4f6f2;
+  --on-background: #1a241e;
+  --surface: #f4f6f2;
+  --surface-dim: #e8ece5;
+  --surface-bright: #ffffff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #eef1ec;
+  --surface-container: #e6eae4;
+  --surface-container-high: #dde2da;
+  --surface-container-highest: #d2d8cd;
+  --on-surface: #1a241e;
+  --surface-variant: #dfe5dc;
+  --on-surface-variant: #45564b;
+  --outline: #6b7b70;
+  --outline-variant: #c3ccc0;
+  --inverse-surface: #1a241e;
+  --inverse-on-surface: #f4f6f2;
+  --inverse-primary: #6ba888;
+  --shadow: #1a241e;
+  --scrim: #1a241e;
+
+  --level-1: #64748b;
+  --level-1-ink: #334155;
+  --level-2: #059669;
+  --level-2-ink: #065f46;
+  --level-3: #d97706;
+  --level-3-ink: #92400e;
+  --level-4: #ea580c;
+  --level-4-ink: #9a3412;
+  --level-5: #dc2626;
+  --level-5-ink: #991b1b;
+}
