@@ -8,7 +8,7 @@ The ground every later slice stands on: project conventions, the visual language
 
 Capture conventions and install lint, format, and verification tooling on the real Vite scaffold so every later slice builds on enforced standards.
 **Done when:** root `AGENTS.md` reflects the real stack and commands, and lint plus typecheck run clean.
-- [ ] Capture conventions + tooling choices: `/audit`
+- [x] Capture conventions + tooling choices: `/audit`
 - [ ] Install the tooling: `/develop coding standards & tooling`
 - [ ] Check it runs clean: `/test`
 
