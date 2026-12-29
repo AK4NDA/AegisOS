@@ -27,7 +27,7 @@ Translate the Tactical Obsidian design system and the Stitch mockups into tokens
   - [x] Core primitives: button, icon button, input, textarea, select, checkbox, badge, classification stamp, card, table, tabs, skeleton, empty state, error banner, form field (AC-3, AC-4)
   - [x] Overlays and feedback: modal, drawer, toast, tooltip, dropdown menu with focus trap, focus ring, keyboard support (AC-4, AC-7)
   - [x] Gallery route at `/__gallery`, `design.md`, axe accessibility check (AC-5, AC-7, AC-9)
-- [ ] Verify it: `/check verify design system & UI foundation`
+- [x] Verify it: `/check verify design system & UI foundation`
 - [ ] Test it: `/test design system & UI foundation`
 - [ ] Review it (fresh model): `/check review design system & UI foundation`
 - [ ] Document it: `/document design system & UI foundation`
