@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
@@ -7,6 +7,7 @@ import { cn } from '../lib/utils'
 import { strings } from '../strings'
 import { can, type Capability } from '../domain/gating'
 import { useSession, useSignOut } from '../presentation/session'
+import { ThemeToggle } from '../presentation/theme'
 
 interface NavItem {
   to: string
@@ -28,7 +29,6 @@ const NAV_ITEMS: NavItem[] = [
 export function AppShell() {
   const session = useSession()
   const signOut = useSignOut()
-  const navigate = useNavigate()
   const profile = session.profile
 
   return (
@@ -46,16 +46,12 @@ export function AppShell() {
             </div>
           )}
         </div>
-        <Button
-          tone="secondary"
-          size="sm"
-          onClick={async () => {
-            await signOut()
-            navigate('/login')
-          }}
-        >
-          {strings['shell.logout']}
-        </Button>
+        <div className="flex items-center gap-gutter-sm">
+          <ThemeToggle />
+          <Button tone="secondary" size="sm" onClick={() => void signOut()}>
+            {strings['shell.logout']}
+          </Button>
+        </div>
       </header>
       <div className="flex flex-1">
         <nav

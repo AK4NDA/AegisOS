@@ -30,3 +30,7 @@ frontend-product-spec.md
 *.sw?
 design.md
 CHANGELOG.md
+
+# Environment
+.env
+.env.*

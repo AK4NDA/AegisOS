@@ -4,12 +4,22 @@ Slice 1 of the tracer bullet: prove the pipe. A user can sign in, pass the MFA c
 
 ## Features
 
-### 4. Sign in, MFA challenge & logout · needs a decision
+### 4. Sign in, MFA challenge & logout · in-progress
 
 Login, the 6 digit challenge with pending token countdown, lockout countdowns, and logout, all per spec sections 5.1, 5.2, and 5.4.
 **Done when:** good credentials reach the right next screen (MFA, enroll gate, or role landing); bad credentials, lockout, and rate limit show the specified inline states; logout clears everything and returns to login.
 
-- [ ] Design it (spec): `/architect sign in, mfa challenge & logout`
+- [x] Design it (spec): `/architect sign in, mfa challenge & logout`
+- spec [0004](../specs/0004-sign-in-mfa-logout/index.md) · code in `src/routes/auth.tsx`, `src/presentation/auth/`, `src/infrastructure/pending-auth.ts`
+- [x] Build it: `/develop sign in, mfa challenge & logout`
+  - [x] Pending token holder + session teardown hardening (epoch bump, full cache clear, pending clear on 401, `useSignOut` owns navigation)
+  - [x] Login screen: fields, submit gating, 401/429 locked/429 rate limit/network inline states with countdowns, success routing
+  - [x] MFA challenge screen: six digit auto submit, pending lifetime countdown, wrong code/lockout handling, expiry redirect
+  - [x] Strings, accessibility, and test coverage for every AC
+- [ ] Verify it: `/check verify sign in, mfa challenge & logout`
+- [ ] Test it: `/test sign in, mfa challenge & logout`
+- [ ] Review it (fresh model): `/check review sign in, mfa challenge & logout`
+- [ ] Document it: `/document sign in, mfa challenge & logout`
 
 ### 5. MFA enrollment gate · needs a decision
 

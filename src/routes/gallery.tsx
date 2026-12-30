@@ -181,7 +181,7 @@ export function Gallery() {
             <Section title="Color tokens">
               <div className="grid grid-cols-2 gap-gutter-md sm:grid-cols-3">
                 {SURFACE_TOKENS.map(([name]) => (
-                  <Swatch key={name} name={name} value={`var(--${name})`} />
+                  <Swatch key={name} name={name} value={`var(--color-${name})`} />
                 ))}
                 {STATUS_TOKENS.map(([name, hex]) => (
                   <Swatch key={name} name={name} value={hex} />

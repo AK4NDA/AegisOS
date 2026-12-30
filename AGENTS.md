@@ -99,6 +99,8 @@ MCP servers: github-mcp-server (recommended, connect in your MCP settings), `@pl
 
 ## Context files
 
+- [MEMORY.md](MEMORY.md) — UI porting memory: Stitch mockup conventions, theme system, preview routes, env gotchas. Read before porting any screen.
+
 <!-- Nested AGENTS.md files are listed here as they are created -->
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

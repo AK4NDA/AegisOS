@@ -9,32 +9,32 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                              | Phase      | Status  |
-| --- | ------------------------------------ | ---------- | ------- |
-| 1   | Coding standards & tooling           | Foundation | done    |
-| 2   | Design system & UI foundation        | Foundation | done    |
-| 3   | API client, session & error handling | Foundation | done    |
-| 4   | Sign in, MFA challenge & logout      | Slice 1    | planned |
-| 5   | MFA enrollment gate                  | Slice 1    | planned |
-| 6   | App shell & session handling         | Slice 1    | planned |
-| 7   | Vault browse                         | Slice 2    | planned |
-| 8   | Document detail & actions            | Slice 2    | planned |
-| 9   | Download & step up                   | Slice 2    | planned |
-| 10  | Upload & new version                 | Slice 2    | planned |
-| 11  | Version history & restore            | Slice 3    | planned |
-| 12  | Folders                              | Slice 3    | planned |
-| 13  | Shares & shared with me              | Slice 3    | planned |
-| 14  | Search                               | Slice 4    | planned |
-| 15  | User administration                  | Slice 5    | planned |
-| 16  | Alerts feed & acknowledge            | Slice 5    | planned |
-| 17  | Audit log browser                    | Slice 6    | planned |
-| 18  | Audit export & chain verify          | Slice 6    | planned |
-| 19  | Hardening pass                       | Slice 7    | planned |
+| #   | Feature                              | Phase      | Status      |
+| --- | ------------------------------------ | ---------- | ----------- |
+| 1   | Coding standards & tooling           | Foundation | done        |
+| 2   | Design system & UI foundation        | Foundation | done        |
+| 3   | API client, session & error handling | Foundation | done        |
+| 4   | Sign in, MFA challenge & logout      | Slice 1    | in-progress |
+| 5   | MFA enrollment gate                  | Slice 1    | planned     |
+| 6   | App shell & session handling         | Slice 1    | planned     |
+| 7   | Vault browse                         | Slice 2    | planned     |
+| 8   | Document detail & actions            | Slice 2    | planned     |
+| 9   | Download & step up                   | Slice 2    | planned     |
+| 10  | Upload & new version                 | Slice 2    | planned     |
+| 11  | Version history & restore            | Slice 3    | planned     |
+| 12  | Folders                              | Slice 3    | planned     |
+| 13  | Shares & shared with me              | Slice 3    | planned     |
+| 14  | Search                               | Slice 4    | planned     |
+| 15  | User administration                  | Slice 5    | planned     |
+| 16  | Alerts feed & acknowledge            | Slice 5    | planned     |
+| 17  | Audit log browser                    | Slice 6    | planned     |
+| 18  | Audit export & chain verify          | Slice 6    | planned     |
+| 19  | Hardening pass                       | Slice 7    | planned     |
 
 ## Epics
 
 - [Foundation](foundation.md): tooling, design system, API client. 3 of 3 done.
-- [Auth](auth.md): sign in, MFA, app shell, session rules. 0 of 3 done.
+- [Auth](auth.md): sign in, MFA, app shell, session rules. 0 of 3 done (1 in progress).
 - [Vault](vault.md): officer browse, detail, downloads, upload, versions, folders, shares, search. 0 of 8 done.
 - [Admin](admin.md): user administration and alerts. 0 of 2 done.
 - [Auditor](auditor.md): audit log, export, chain verify. 0 of 2 done.
@@ -53,6 +53,7 @@ Out of scope for this pass, kept so the plan stays honest.
 - **Mobile app or offline mode**: desktop first, usable down to 1280 px.
 - **Admin creation of admins**: CLI only.
 - **Backend policy changes**: classification rules, audit format, and endpoints stay as they are.
+- **Return to attempted URL after login**: login always lands on the role route; deferred per spec 0004.
 
 ## Legend
 
