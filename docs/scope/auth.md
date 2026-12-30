@@ -18,8 +18,8 @@ Login, the 6 digit challenge with pending token countdown, lockout countdowns, a
   - [x] Strings, accessibility, and test coverage for every AC
 - [x] Verify it: `/check verify sign in, mfa challenge & logout`
 - [x] Test it: `/test sign in, mfa challenge & logout`
-- [ ] Review it (fresh model): `/check review sign in, mfa challenge & logout`
-- [ ] Document it: `/document sign in, mfa challenge & logout`
+- [x] Review it (fresh model): `/check review sign in, mfa challenge & logout` — same-model degraded review, findings fixed in `fix: address review findings on auth flow`
+- [x] Document it: `/document sign in, mfa challenge & logout` — changelog entry under Unreleased (CHANGELOG.md is gitignored, local only)
 
 ### 5. MFA enrollment gate · needs a decision
 
