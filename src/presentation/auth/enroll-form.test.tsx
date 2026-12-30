@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { StrictMode } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../infrastructure/query-client'
 import type { UserProfile } from '../../infrastructure/api/types'
@@ -72,6 +73,29 @@ describe('EnrollForm', () => {
     expect((submit as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('issues exactly one enroll start per mount', async () => {
+    let calls = 0
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => {
+        calls += 1
+        return HttpResponse.json(ENROLL_START)
+      }),
+    )
+    render(
+      <StrictMode>
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter>
+            <EnrollForm />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </StrictMode>,
+    )
+
+    await screen.findByText('JBSW Y3DP EHPK 3PXP')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls).toBe(1)
+  })
+
   it('confirms the code and submits it to the enroll endpoint', async () => {
     let seenBody: unknown = null
     server.use(
@@ -113,9 +137,7 @@ describe('EnrollForm', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('Too many attempts')
     expect(submit.disabled).toBe(true)
-    expect(
-      (screen.getByLabelText('Verification code') as HTMLInputElement).disabled,
-    ).toBe(true)
+    expect((screen.getByLabelText('Verification code') as HTMLInputElement).disabled).toBe(true)
   })
 
   it('renders the QR client side from otpauth_uri and never injects qr_svg', async () => {
@@ -157,9 +179,7 @@ describe('EnrollForm', () => {
     const user_ = userEvent.setup()
     renderForm()
 
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Could not start enrollment',
-    )
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not start enrollment')
     await user_.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByText('NEWS ECRE TNEW SECR ET')).toBeTruthy()
@@ -277,9 +297,7 @@ describe('EnrollForm', () => {
 
     await screen.findByText('JBSW Y3DP EHPK 3PXP')
     expect(screen.getByLabelText('Verification code')).toBeTruthy()
-    expect(
-      screen.getByRole('img', { name: 'Authenticator enrollment QR code' }),
-    ).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Authenticator enrollment QR code' })).toBeTruthy()
 
     await user_.type(screen.getByLabelText('Verification code'), '000000')
     await user_.click(screen.getByRole('button', { name: 'Enable two-step verification' }))
