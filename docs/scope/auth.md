@@ -21,7 +21,7 @@ Login, the 6 digit challenge with pending token countdown, lockout countdowns, a
 - [x] Review it (fresh model): `/check review sign in, mfa challenge & logout` — same-model degraded review, findings fixed in `fix: address review findings on auth flow`
 - [x] Document it: `/document sign in, mfa challenge & logout` — changelog entry under Unreleased (CHANGELOG.md is gitignored, local only)
 
-### 5. MFA enrollment gate · in-progress
+### 5. MFA enrollment gate · done
 
 The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable secret, confirm code, a sign out escape hatch, and no other screen reachable until complete.
 **Done when:** an authenticated user with `mfa_enrolled: false` is routed here and blocked from all protected routes; success flips the profile and lands on the role home; the secret is never persisted.
