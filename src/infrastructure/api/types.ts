@@ -4,7 +4,7 @@ export interface UserProfile {
   id: string
   username: string
   email: string
-  display_name: string
+  display_name: string | null
   role: Role
   clearance: number
   is_active: boolean

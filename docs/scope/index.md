@@ -16,7 +16,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3   | API client, session & error handling | Foundation | done        |
 | 4   | Sign in, MFA challenge & logout      | Slice 1    | done        |
 | 5   | MFA enrollment gate                  | Slice 1    | in-progress |
-| 6   | App shell & session handling         | Slice 1    | planned     |
+| 6   | App shell & session handling         | Slice 1    | done        |
 | 7   | Vault browse                         | Slice 2    | planned     |
 | 8   | Document detail & actions            | Slice 2    | planned     |
 | 9   | Download & step up                   | Slice 2    | planned     |
@@ -34,7 +34,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 ## Epics
 
 - [Foundation](foundation.md): tooling, design system, API client. 3 of 3 done.
-- [Auth](auth.md): sign in, MFA, app shell, session rules. 0 of 3 done (1 in progress).
+- [Auth](auth.md): sign in, MFA, app shell, session rules. 1 of 3 done (1 in progress).
 - [Vault](vault.md): officer browse, detail, downloads, upload, versions, folders, shares, search. 0 of 8 done.
 - [Admin](admin.md): user administration and alerts. 0 of 2 done.
 - [Auditor](auditor.md): audit log, export, chain verify. 0 of 2 done.

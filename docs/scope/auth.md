@@ -38,9 +38,20 @@ The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable 
 - [x] Review it (fresh model): `/check review mfa enrollment gate` — same-model degraded review, approve with nits, findings in `docs/reviews/2026-12-30-mfa-enrollment-gate.md`
 - [x] Document it: `/document mfa enrollment gate` — changelog entry under Unreleased (CHANGELOG.md is gitignored, local only)
 
-### 6. App shell & session handling · needs a decision
+### 6. App shell & session handling · done
 
 The authenticated frame: top bar, role filtered left nav, landing routes per role, `/me` on load and on window focus, session expiry handling, and the alerts bell count.
 **Done when:** each role sees only its nav items and landing route; a 401 anywhere routes to login with a toast; an unpredicted 403 refreshes `/me` once; the bell polls open alerts every 60 s only while visible (admin and auditor).
 
-- [ ] Design it (spec): `/architect app shell & session handling`
+- [x] Design it (spec): `/architect app shell & session handling`
+- spec [0006](../specs/0006-app-shell-session-handling.md) · code in `src/routes/shell.tsx`, `src/presentation/guards.tsx`, `src/infrastructure/api/errors.ts`, backend `app/api/alerts.py` in project beta
+- [x] Build it: `/develop app shell & session handling`
+  - [x] Backend `GET /v1/alerts/open-count` in project beta (COUNT, no audit write, role gated) — AC-7 (backend commit `352659c` in project-beta)
+  - [x] Alerts count query layer + `AlertsBell` in the top bar (60 s visible polling, focus refetch, `99+` cap) — AC-1, AC-8, AC-9
+  - [x] User menu (Profile, Logout) replacing the standalone logout button — AC-1
+  - [x] `RequireRole` guard + path capability map on the `AppShell` wildcard child — AC-10, AC-11
+  - [x] Unpredicted 403 triggers one `/me` refetch per session epoch — AC-6
+- [x] Verify it: `/check verify app shell & session handling`
+- [x] Test it: `/test app shell & session handling`
+- [x] Review it (fresh model): `/check review app shell & session handling`
+- [x] Document it: `/document app shell & session handling`

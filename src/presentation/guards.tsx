@@ -1,9 +1,9 @@
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { Button } from '../components/ui/button'
 import { ErrorBanner } from '../components/ui/error-banner'
 import { Skeleton } from '../components/ui/skeleton'
 import { strings } from '../strings'
-import { landingPathFor } from '../domain/gating'
+import { can, landingPathFor, type Capability } from '../domain/gating'
 import { useSession, type SessionState } from './session'
 import type { ReactNode } from 'react'
 
@@ -56,4 +56,32 @@ export function EnrollGuard({ children }: { children: ReactNode }) {
   }
   if (session.status === 'anonymous') return <Navigate to="/login" replace />
   return <SessionScreen session={session} />
+}
+
+const ROUTE_CAPABILITIES: ReadonlyArray<readonly [string, Capability]> = [
+  ['/search', 'vault.search'],
+  ['/shared', 'vault.shared'],
+  ['/folders', 'folders.manage'],
+  ['/users', 'users.manage'],
+  ['/audit', 'audit.read'],
+  ['/alerts', 'alerts.read'],
+  ['/profile', 'profile.read'],
+]
+
+export function capabilityForPath(pathname: string): Capability | null {
+  for (const [prefix, capability] of ROUTE_CAPABILITIES) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return capability
+  }
+  return null
+}
+
+export function RequireRole({ children }: { children: ReactNode }) {
+  const session = useSession()
+  const { pathname } = useLocation()
+  const capability = capabilityForPath(pathname)
+  if (session.status === 'active' && session.profile) {
+    if (capability === null || can(session.profile.role, capability)) return <>{children}</>
+    return <Navigate to={landingPathFor(session.profile.role)} replace />
+  }
+  return <RequireAuth>{children}</RequireAuth>
 }

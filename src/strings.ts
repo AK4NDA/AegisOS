@@ -91,6 +91,9 @@ export const strings = {
 
   'shell.navLabel': 'Primary',
   'shell.logout': 'Log out',
+  'shell.profile': 'Profile',
+  'shell.alerts': 'Alerts',
+  'shell.alertsOpen': 'Alerts, {count} open',
   'shell.placeholder': 'This area is built in a later feature.',
 
   'gallery.title': 'AegisOS Design System',

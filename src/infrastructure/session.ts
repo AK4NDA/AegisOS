@@ -7,6 +7,7 @@ interface GrantSlot {
 let epoch = 0
 let grantSlot: GrantSlot | null = null
 let anonymousOverride = false
+let forbiddenRefreshUsed = false
 
 const listeners = new Set<() => void>()
 
@@ -39,7 +40,20 @@ export function setStepUpGrant(token: string, expiresInSeconds: number): void {
 export function bumpSessionEpoch(): void {
   epoch += 1
   grantSlot = null
+  forbiddenRefreshUsed = false
   notify()
+}
+
+export function forbiddenRefreshAvailable(): boolean {
+  return !forbiddenRefreshUsed
+}
+
+export function markForbiddenRefreshUsed(): void {
+  forbiddenRefreshUsed = true
+}
+
+export function resetForbiddenRefresh(): void {
+  forbiddenRefreshUsed = false
 }
 
 export function markAnonymous(): void {

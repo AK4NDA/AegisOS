@@ -12,6 +12,7 @@ export interface ErrorHandlingDeps {
   navigate: (to: string) => void
   toast: (input: ToastInput) => void
   clearSession: () => void
+  refreshSession: () => void
   currentPath: () => string
 }
 
@@ -56,7 +57,7 @@ export function hasFieldErrors(error: unknown): error is ApiError {
 
 export function dispatchApiError(error: ApiError): void {
   if (!deps) return
-  const { navigate, toast, clearSession, currentPath } = deps
+  const { navigate, toast, clearSession, refreshSession, currentPath } = deps
 
   if (error.status === 401) {
     if (isAuthPath(currentPath())) return
@@ -69,6 +70,8 @@ export function dispatchApiError(error: ApiError): void {
   if (error.status === 403) {
     if (detailMentionsEnrollment(error.detail)) {
       navigate('/mfa/enroll')
+    } else {
+      refreshSession()
     }
     return
   }
