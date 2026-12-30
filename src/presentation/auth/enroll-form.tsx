@@ -34,6 +34,11 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
   const [copied, setCopied] = useState(false)
 
   const lockRemaining = useSecondsRemaining(failure?.lockDeadline ?? null)
+  const backoffRemaining = useSecondsRemaining(failure?.backoffDeadline ?? null)
+  const throttled = lockRemaining > 0 || backoffRemaining > 0
+  const showFailure =
+    failure !== null &&
+    (throttled || (failure.lockDeadline === null && failure.backoffDeadline === null))
 
   useEffect(() => {
     if (previewData) return
@@ -63,7 +68,7 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (!enroll || code.length !== 6 || submitting) return
+    if (!enroll || code.length !== 6 || submitting || throttled) return
     setSubmitting(true)
     setFailure(null)
     try {
@@ -178,15 +183,20 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
             value={code}
             onChange={(e) => {
               setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
-              setFailure(null)
+              setFailure((prev) => {
+                if (!prev) return null
+                const hasDeadline =
+                  prev.lockDeadline !== null || prev.backoffDeadline !== null
+                return hasDeadline && throttled ? prev : null
+              })
             }}
-            disabled={submitting || !enroll}
+            disabled={submitting || !enroll || throttled}
             placeholder="000000"
             className={codeInputClass}
           />
         </label>
 
-        {failure && (
+        {showFailure && failure && (
           <div
             role="alert"
             className="flex items-center gap-gutter-sm rounded-sm border border-tertiary-container bg-tertiary-container/20 px-gutter-md py-gutter-sm"
@@ -202,7 +212,7 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
 
         <button
           type="submit"
-          disabled={submitting || !enroll || code.length !== 6}
+          disabled={submitting || !enroll || throttled || code.length !== 6}
           className={primaryButtonClass}
         >
           <QrCode className="h-4 w-4" aria-hidden="true" />

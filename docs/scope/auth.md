@@ -16,8 +16,8 @@ Login, the 6 digit challenge with pending token countdown, lockout countdowns, a
   - [x] Login screen: fields, submit gating, 401/429 locked/429 rate limit/network inline states with countdowns, success routing
   - [x] MFA challenge screen: six digit auto submit, pending lifetime countdown, wrong code/lockout handling, expiry redirect
   - [x] Strings, accessibility, and test coverage for every AC
-- [ ] Verify it: `/check verify sign in, mfa challenge & logout`
-- [ ] Test it: `/test sign in, mfa challenge & logout`
+- [x] Verify it: `/check verify sign in, mfa challenge & logout`
+- [x] Test it: `/test sign in, mfa challenge & logout`
 - [ ] Review it (fresh model): `/check review sign in, mfa challenge & logout`
 - [ ] Document it: `/document sign in, mfa challenge & logout`
 

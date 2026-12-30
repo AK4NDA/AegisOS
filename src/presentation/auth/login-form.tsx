@@ -41,6 +41,9 @@ export function LoginForm() {
   const backoffRemaining = useSecondsRemaining(failure?.backoffDeadline ?? null)
   const throttled = lockRemaining > 0 || backoffRemaining > 0
   const canSubmit = !submitting && !throttled && username.length > 0 && password.length > 0
+  const showFailure =
+    failure !== null &&
+    (throttled || (failure.lockDeadline === null && failure.backoffDeadline === null))
 
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -93,7 +96,7 @@ export function LoginForm() {
           required
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          disabled={submitting}
+          disabled={submitting || throttled}
           placeholder={strings['auth.usernameIdPlaceholder']}
           className={fieldInputClass}
         />
@@ -110,13 +113,14 @@ export function LoginForm() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            disabled={submitting}
+            disabled={submitting || throttled}
             placeholder={strings['auth.passcodePlaceholder']}
             className={`${fieldInputClass} pr-10`}
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
+            disabled={submitting || throttled}
             aria-label={strings['auth.togglePasscode']}
             className="absolute right-gutter-sm p-gutter-xs text-outline hover:text-on-surface"
           >
@@ -129,7 +133,7 @@ export function LoginForm() {
         </span>
       </label>
 
-      {failure && (
+      {showFailure && failure && (
         <div
           role="alert"
           className="flex items-center gap-gutter-sm rounded-sm border border-tertiary-container bg-tertiary-container/20 px-gutter-md py-gutter-sm"

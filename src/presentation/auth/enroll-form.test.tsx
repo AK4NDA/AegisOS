@@ -88,4 +88,31 @@ describe('EnrollForm', () => {
 
     await vi.waitFor(() => expect(seenBody).toEqual({ code: '123456' }))
   })
+
+  it('disables submit during a lockout countdown after a 429 locked', async () => {
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => HttpResponse.json(ENROLL_START)),
+      http.post(`${BASE}/v1/auth/mfa/enroll/confirm`, () =>
+        HttpResponse.json(
+          { detail: { reason: 'locked', retry_after_seconds: 60 } },
+          { status: 429 },
+        ),
+      ),
+    )
+    const user_ = userEvent.setup()
+    renderForm()
+
+    await screen.findByText('JBSW Y3DP EHPK 3PXP')
+    await user_.type(screen.getByLabelText('Verification code'), '123456')
+    const submit = screen.getByRole('button', {
+      name: 'Enable two-step verification',
+    }) as HTMLButtonElement
+    await user_.click(submit)
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Too many attempts')
+    expect(submit.disabled).toBe(true)
+    expect(
+      (screen.getByLabelText('Verification code') as HTMLInputElement).disabled,
+    ).toBe(true)
+  })
 })

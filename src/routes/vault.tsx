@@ -14,6 +14,7 @@ import {
   FolderOpen,
   Info,
   Lock,
+  LogOut,
   Minus,
   Monitor,
   NotebookPen,
@@ -27,8 +28,9 @@ import {
   X,
 } from 'lucide-react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { useSession } from '../presentation/session'
+import { useSession, useSignOut } from '../presentation/session'
 import { ThemeToggle } from '../presentation/theme'
+import { strings } from '../strings'
 import { cn } from '../lib/utils'
 
 const CURRENT_USER = 'M. Vance'
@@ -473,10 +475,22 @@ function ExplorerDialog({
 
 export function VaultDesktopSession() {
   const session = useSession()
-  return <VaultDesktop operatorName={session.profile?.display_name ?? CURRENT_USER} />
+  const signOut = useSignOut()
+  return (
+    <VaultDesktop
+      operatorName={session.profile?.display_name ?? CURRENT_USER}
+      onSignOut={() => void signOut()}
+    />
+  )
 }
 
-export function VaultDesktop({ operatorName = CURRENT_USER }: { operatorName?: string }) {
+export function VaultDesktop({
+  operatorName = CURRENT_USER,
+  onSignOut,
+}: {
+  operatorName?: string
+  onSignOut?: () => void
+}) {
   const [search, setSearch] = useState('')
   const [clearance, setClearance] = useState(4)
   const [view, setView] = useState<ViewId>('my')
@@ -933,6 +947,17 @@ export function VaultDesktop({ operatorName = CURRENT_USER }: { operatorName?: s
 
         <div className="flex items-center gap-gutter-md">
           <ThemeToggle />
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label={strings['shell.logout']}
+              title={strings['shell.logout']}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
           <label className="flex items-center gap-gutter-sm">
             <span className="font-mono text-mono-sm text-outline">VIEWING AS CLEARANCE:</span>
             <select
