@@ -1,7 +1,7 @@
 # 0004. Sign in, MFA challenge and logout
 
 **Date**: 2026-12-29
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

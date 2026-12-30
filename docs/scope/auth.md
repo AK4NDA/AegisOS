@@ -10,12 +10,12 @@ Login, the 6 digit challenge with pending token countdown, lockout countdowns, a
 **Done when:** good credentials reach the right next screen (MFA, enroll gate, or role landing); bad credentials, lockout, and rate limit show the specified inline states; logout clears everything and returns to login.
 
 - [x] Design it (spec): `/architect sign in, mfa challenge & logout`
-- spec [0004](../specs/0004-sign-in-mfa-logout/index.md) · code in `src/routes/auth.tsx`, `src/infrastructure/pending-auth.ts`
-- [ ] Build it: `/develop sign in, mfa challenge & logout`
-  - [ ] Pending token holder + session teardown hardening (epoch bump, full cache clear, pending clear on 401, `useSignOut` owns navigation)
-  - [ ] Login screen: fields, submit gating, 401/429 locked/429 rate limit/network inline states with countdowns, success routing
-  - [ ] MFA challenge screen: six digit auto submit, pending lifetime countdown, wrong code/lockout handling, expiry redirect
-  - [ ] Strings, accessibility, and test coverage for every AC
+- spec [0004](../specs/0004-sign-in-mfa-logout/index.md) · code in `src/routes/auth.tsx`, `src/presentation/auth/`, `src/infrastructure/pending-auth.ts`
+- [x] Build it: `/develop sign in, mfa challenge & logout`
+  - [x] Pending token holder + session teardown hardening (epoch bump, full cache clear, pending clear on 401, `useSignOut` owns navigation)
+  - [x] Login screen: fields, submit gating, 401/429 locked/429 rate limit/network inline states with countdowns, success routing
+  - [x] MFA challenge screen: six digit auto submit, pending lifetime countdown, wrong code/lockout handling, expiry redirect
+  - [x] Strings, accessibility, and test coverage for every AC
 - [ ] Verify it: `/check verify sign in, mfa challenge & logout`
 - [ ] Test it: `/test sign in, mfa challenge & logout`
 - [ ] Review it (fresh model): `/check review sign in, mfa challenge & logout`

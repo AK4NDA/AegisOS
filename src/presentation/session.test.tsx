@@ -5,7 +5,9 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import type { ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { createQueryClient } from '../infrastructure/query-client'
+import { createQueryClient, queryKeys } from '../infrastructure/query-client'
+import { clearPendingAuth, getPendingAuth, setPendingAuth } from '../infrastructure/pending-auth'
+import { clearAnonymousOverride, getStepUpGrant, setStepUpGrant } from '../infrastructure/session'
 import { acceptProfile, clearSessionState, useSession } from './session'
 import type { UserProfile } from '../infrastructure/api/types'
 
@@ -97,6 +99,33 @@ describe('acceptProfile and clearSessionState', () => {
     const { result } = renderHook(() => useSession(), { wrapper: wrapperWith })
     await waitFor(() => expect(result.current.status).toBe('active'))
     act(() => clearSessionState(client))
+    await waitFor(() => expect(result.current.status).toBe('anonymous'))
+  })
+
+  it('clearSessionState clears the pending token, the step up grant, and the whole cache', async () => {
+    clearAnonymousOverride()
+    clearPendingAuth()
+    server.use(http.get(`${BASE}/v1/auth/me`, () => HttpResponse.json(enrolled)))
+    const client = createQueryClient()
+    const wrapperWith = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => useSession(), { wrapper: wrapperWith })
+    await waitFor(() => expect(result.current.status).toBe('active'))
+    setPendingAuth('pending-1', 300)
+    setStepUpGrant('grant-1', 300)
+    expect(getPendingAuth()?.token).toBe('pending-1')
+    expect(getStepUpGrant()).toBe('grant-1')
+    act(() => clearSessionState(client))
+    expect(getPendingAuth()).toBeNull()
+    expect(getStepUpGrant()).toBeNull()
+    expect(client.getQueryData(queryKeys.authMe)).toBeUndefined()
+    expect(
+      client
+        .getQueryCache()
+        .getAll()
+        .every((q) => q.state.data === undefined),
+    ).toBe(true)
     await waitFor(() => expect(result.current.status).toBe('anonymous'))
   })
 })

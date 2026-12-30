@@ -1,8 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useSyncExternalStore } from 'react'
+import { useNavigate } from 'react-router'
 import { me, logout } from '../infrastructure/api/auth'
 import { ApiError, type UserProfile } from '../infrastructure/api/types'
+import { clearPendingAuth } from '../infrastructure/pending-auth'
 import {
+  bumpSessionEpoch,
   clearAnonymousOverride,
   isAnonymousOverride,
   markAnonymous,
@@ -55,7 +58,9 @@ export function useSession(): SessionState {
 
 export function clearSessionState(queryClient: ReturnType<typeof useQueryClient>): void {
   markAnonymous()
-  queryClient.removeQueries({ queryKey: ['auth'] })
+  bumpSessionEpoch()
+  queryClient.clear()
+  clearPendingAuth()
 }
 
 export function acceptProfile(
@@ -68,6 +73,7 @@ export function acceptProfile(
 
 export function useSignOut(): () => Promise<void> {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   return useCallback(async () => {
     try {
       await logout()
@@ -75,5 +81,6 @@ export function useSignOut(): () => Promise<void> {
       // Logout failure still clears local session state.
     }
     clearSessionState(queryClient)
-  }, [queryClient])
+    navigate('/login')
+  }, [queryClient, navigate])
 }
