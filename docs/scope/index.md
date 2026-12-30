@@ -16,7 +16,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3   | API client, session & error handling | Foundation | done        |
 | 4   | Sign in, MFA challenge & logout      | Slice 1    | done        |
 | 5   | MFA enrollment gate                  | Slice 1    | in-progress |
-| 6   | App shell & session handling         | Slice 1    | planned     |
+| 6   | App shell & session handling         | Slice 1    | in-progress |
 | 7   | Vault browse                         | Slice 2    | planned     |
 | 8   | Document detail & actions            | Slice 2    | planned     |
 | 9   | Download & step up                   | Slice 2    | planned     |
