@@ -9,7 +9,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../infrastructure/query-client'
 import type { UserProfile } from '../infrastructure/api/types'
-import { EnrollGuard, GuestOnly, RequireAuth } from './guards'
+import { EnrollGuard, GuestOnly, RequireAuth, RequireRole } from './guards'
 
 const BASE = 'http://localhost:3000'
 const server = setupServer()
@@ -34,6 +34,8 @@ const LANDING_ROUTES = [
   { path: '/mfa/enroll', element: <div>enroll page</div> },
   { path: '/profile', element: <div>profile page</div> },
   { path: '/vault', element: <div>vault page</div> },
+  { path: '/audit', element: <div>audit page</div> },
+  { path: '/users', element: <div>users page</div> },
 ]
 
 function meHandler(body: Parameters<typeof HttpResponse.json>[0], status = 200) {
@@ -215,5 +217,72 @@ describe('EnrollGuard', () => {
     server.use(meHandler(enrolling))
     await user_.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('enroll form')).toBeTruthy()
+  })
+})
+
+describe('capabilityForPath', () => {
+  it('maps role restricted prefixes to capabilities', async () => {
+    const { capabilityForPath } = await import('./guards')
+    expect(capabilityForPath('/users')).toBe('users.manage')
+    expect(capabilityForPath('/users/u1/edit')).toBe('users.manage')
+    expect(capabilityForPath('/audit/export')).toBe('audit.read')
+    expect(capabilityForPath('/alerts')).toBe('alerts.read')
+    expect(capabilityForPath('/profile')).toBe('profile.read')
+    expect(capabilityForPath('/')).toBeNull()
+    expect(capabilityForPath('/unknown')).toBeNull()
+  })
+})
+
+describe('RequireRole', () => {
+  const admin: UserProfile = { ...user, id: 'ad1', username: 'boss', role: 'admin' }
+  const auditorProfile: UserProfile = {
+    ...user,
+    id: 'au1',
+    username: 'watcher',
+    role: 'auditor',
+  }
+
+  it('lets a permitted role through', async () => {
+    server.use(meHandler(admin))
+    renderGuard(
+      <RequireRole>
+        <div>admin area</div>
+      </RequireRole>,
+      { at: '/users', route: '/users' },
+    )
+    expect(await screen.findByText('admin area')).toBeTruthy()
+  })
+
+  it('redirects a role without the capability to its landing route', async () => {
+    server.use(meHandler(user))
+    renderGuard(
+      <RequireRole>
+        <div>admin area</div>
+      </RequireRole>,
+      { at: '/users', route: '/users' },
+    )
+    expect(await screen.findByText('vault page')).toBeTruthy()
+  })
+
+  it('redirects an auditor away from officer paths', async () => {
+    server.use(meHandler(auditorProfile))
+    renderGuard(
+      <RequireRole>
+        <div>officer area</div>
+      </RequireRole>,
+      { at: '/search', route: '/search' },
+    )
+    expect(await screen.findByText('audit page')).toBeTruthy()
+  })
+
+  it('lets unmapped paths render the placeholder', async () => {
+    server.use(meHandler(user))
+    renderGuard(
+      <RequireRole>
+        <div>placeholder</div>
+      </RequireRole>,
+      { at: '/something-new', route: '/something-new' },
+    )
+    expect(await screen.findByText('placeholder')).toBeTruthy()
   })
 })

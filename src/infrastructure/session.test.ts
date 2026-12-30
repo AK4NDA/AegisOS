@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   bumpSessionEpoch,
+  forbiddenRefreshAvailable,
   getStepUpGrant,
   isAnonymousOverride,
   markAnonymous,
   clearAnonymousOverride,
+  markForbiddenRefreshUsed,
+  resetForbiddenRefresh,
   sessionEpoch,
   setStepUpGrant,
 } from './session'
@@ -56,5 +59,21 @@ describe('sessionEpoch', () => {
     const before = sessionEpoch()
     bumpSessionEpoch()
     expect(sessionEpoch()).toBe(before + 1)
+  })
+})
+
+describe('forbidden refresh flag', () => {
+  it('is available until marked used', () => {
+    resetForbiddenRefresh()
+    expect(forbiddenRefreshAvailable()).toBe(true)
+    markForbiddenRefreshUsed()
+    expect(forbiddenRefreshAvailable()).toBe(false)
+  })
+
+  it('rearms when the session epoch bumps', () => {
+    markForbiddenRefreshUsed()
+    expect(forbiddenRefreshAvailable()).toBe(false)
+    bumpSessionEpoch()
+    expect(forbiddenRefreshAvailable()).toBe(true)
   })
 })

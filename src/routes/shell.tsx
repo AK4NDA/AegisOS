@@ -1,11 +1,19 @@
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { ChevronDown } from 'lucide-react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown-menu'
 import { classificationFor } from '../lib/classification'
 import { cn } from '../lib/utils'
 import { strings } from '../strings'
 import { can, type Capability } from '../domain/gating'
+import { AlertsBell } from '../presentation/alerts-bell'
 import { useSession, useSignOut } from '../presentation/session'
 import { ThemeToggle } from '../presentation/theme'
 
@@ -29,7 +37,9 @@ const NAV_ITEMS: NavItem[] = [
 export function AppShell() {
   const session = useSession()
   const signOut = useSignOut()
+  const navigate = useNavigate()
   const profile = session.profile
+  const displayName = profile ? (profile.display_name ?? profile.username) : null
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -38,7 +48,7 @@ export function AppShell() {
           <span className="font-headline text-headline-sm text-on-surface">AegisOS Vault</span>
           {profile && (
             <div className="flex items-center gap-gutter-sm">
-              <span className="text-body-sm text-on-surface-variant">{profile.display_name}</span>
+              <span className="text-body-sm text-on-surface-variant">{displayName}</span>
               <Badge tone="neutral">{profile.role}</Badge>
               {profile.role === 'user' && (
                 <Badge tone="neutral">{classificationFor(profile.clearance).label}</Badge>
@@ -48,9 +58,25 @@ export function AppShell() {
         </div>
         <div className="flex items-center gap-gutter-sm">
           <ThemeToggle />
-          <Button tone="secondary" size="sm" onClick={() => void signOut()}>
-            {strings['shell.logout']}
-          </Button>
+          <AlertsBell />
+          {profile && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button tone="secondary" size="sm" aria-label={displayName ?? undefined}>
+                  {displayName}
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => navigate('/profile')}>
+                  {strings['shell.profile']}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void signOut()}>
+                  {strings['shell.logout']}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </header>
       <div className="flex flex-1">

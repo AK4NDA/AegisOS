@@ -2,8 +2,12 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { emitToast } from '../components/ui/toast-bus'
 import { configureErrorHandling } from '../infrastructure/api/errors'
-import { createQueryClient } from '../infrastructure/query-client'
-import { EnrollGuard, GuestOnly, RequireAuth } from './guards'
+import {
+  forbiddenRefreshAvailable,
+  markForbiddenRefreshUsed,
+} from '../infrastructure/session'
+import { createQueryClient, queryKeys } from '../infrastructure/query-client'
+import { EnrollGuard, GuestOnly, RequireAuth, RequireRole } from './guards'
 import { clearSessionState } from './session'
 import { EnrollPage, LoginPage, MfaPage } from '../routes/auth'
 import { EnrollPreviewPage, MfaPreviewPage } from '../routes/previews'
@@ -69,7 +73,16 @@ export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
           <AppShell />
         </RequireAuth>
       ),
-      children: [{ path: '*', element: <PlaceholderPage /> }],
+      children: [
+        {
+          path: '*',
+          element: (
+            <RequireRole>
+              <PlaceholderPage />
+            </RequireRole>
+          ),
+        },
+      ],
     },
   ]
   return createBrowserRouter(routes)
@@ -84,6 +97,11 @@ export function createApp() {
     },
     toast: emitToast,
     clearSession: () => clearSessionState(queryClient),
+    refreshSession: () => {
+      if (!forbiddenRefreshAvailable()) return
+      markForbiddenRefreshUsed()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.authMe })
+    },
     currentPath: () => window.location.pathname,
   })
   return { queryClient, router }

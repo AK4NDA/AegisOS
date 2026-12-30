@@ -39,6 +39,7 @@ function renderShell(profile: UserProfile) {
   server.use(
     http.get(`${BASE}/v1/auth/me`, () => HttpResponse.json(profile)),
     http.post(`${BASE}/v1/auth/logout`, () => new HttpResponse(null, { status: 204 })),
+    http.get(`${BASE}/v1/alerts/open-count`, () => HttpResponse.json({ open_count: 0 })),
   )
   const queryClient = createQueryClient()
   return render(
@@ -90,7 +91,7 @@ describe('AppShell navigation', () => {
 
   it('shows the profile identity, role badge, and clearance stamp', async () => {
     renderShell(officer)
-    expect(await screen.findByText('Officer One')).toBeTruthy()
+    expect((await screen.findAllByText('Officer One')).length).toBeGreaterThan(0)
     expect(screen.getByText('user')).toBeTruthy()
     expect(screen.getByText('CONFIDENTIAL')).toBeTruthy()
   })
@@ -98,7 +99,8 @@ describe('AppShell navigation', () => {
   it('signs out through the API and lands on /login', async () => {
     const user_ = userEvent.setup()
     renderShell(officer)
-    await user_.click(await screen.findByRole('button', { name: 'Log out' }))
+    await user_.click(await screen.findByRole('button', { name: 'Officer One' }))
+    await user_.click(await screen.findByRole('menuitem', { name: 'Log out' }))
     expect(await screen.findByText('login page')).toBeTruthy()
   })
 })

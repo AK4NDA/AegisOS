@@ -6,6 +6,7 @@ import { ApiError } from './types'
 const navigate = vi.fn()
 const toast = vi.fn<(input: ToastInput) => void>()
 const clearSession = vi.fn()
+const refreshSession = vi.fn()
 let path = '/vault'
 
 beforeEach(() => {
@@ -15,6 +16,7 @@ beforeEach(() => {
     navigate,
     toast,
     clearSession,
+    refreshSession,
     currentPath: () => path,
   })
 })
@@ -43,16 +45,19 @@ describe('dispatchApiError', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('403 with enrollment reason navigates to enroll', () => {
+  it('403 with enrollment reason navigates to enroll without refreshing', () => {
     dispatchApiError(new ApiError(403, { reason: 'mfa_enrollment_required' }))
     expect(navigate).toHaveBeenCalledWith('/mfa/enroll')
     expect(clearSession).not.toHaveBeenCalled()
+    expect(refreshSession).not.toHaveBeenCalled()
   })
 
-  it('403 insufficient clearance passes through untouched', () => {
+  it('unpredicted 403 asks for a session refresh', () => {
     dispatchApiError(new ApiError(403, { reason: 'insufficient_clearance' }))
+    expect(refreshSession).toHaveBeenCalledOnce()
     expect(navigate).not.toHaveBeenCalled()
     expect(toast).not.toHaveBeenCalled()
+    expect(clearSession).not.toHaveBeenCalled()
   })
 
   it('429 locked surfaces fields without toast or retry signal', () => {

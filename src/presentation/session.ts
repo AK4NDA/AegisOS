@@ -9,6 +9,7 @@ import {
   clearAnonymousOverride,
   isAnonymousOverride,
   markAnonymous,
+  resetForbiddenRefresh,
   subscribeSession,
 } from '../infrastructure/session'
 import { queryKeys } from '../infrastructure/query-client'
@@ -68,6 +69,7 @@ export function acceptProfile(
   profile: UserProfile,
 ): void {
   clearAnonymousOverride()
+  resetForbiddenRefresh()
   queryClient.setQueryData(queryKeys.authMe, profile)
 }
 

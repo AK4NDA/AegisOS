@@ -3,6 +3,7 @@ import { ApiError } from './api/types'
 
 export const queryKeys = {
   authMe: ['auth', 'me'] as const,
+  alertsOpenCount: ['alerts', 'open-count'] as const,
 }
 
 export function invalidateByPrefix(
