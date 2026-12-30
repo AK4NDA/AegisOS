@@ -89,3 +89,7 @@ shared_with_me, document_detail_owner/shared, document_not_found_or_no_access,
 upload_document, administrator_users, alerts_admin_auditor,
 auditor_audit_log, my_account_administrator/officer,
 classified_document_authorization.
+
+## Git preferences
+
+- Do NOT add the Devin trailer or Co-Authored-By line to commits.
