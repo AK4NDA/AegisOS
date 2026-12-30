@@ -7,7 +7,13 @@ import type { ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createQueryClient, queryKeys } from '../infrastructure/query-client'
 import { clearPendingAuth, getPendingAuth, setPendingAuth } from '../infrastructure/pending-auth'
-import { clearAnonymousOverride, getStepUpGrant, setStepUpGrant } from '../infrastructure/session'
+import {
+  clearAnonymousOverride,
+  forbiddenRefreshAvailable,
+  getStepUpGrant,
+  markForbiddenRefreshUsed,
+  setStepUpGrant,
+} from '../infrastructure/session'
 import { acceptProfile, clearSessionState, useSession } from './session'
 import type { UserProfile } from '../infrastructure/api/types'
 
@@ -88,6 +94,14 @@ describe('acceptProfile and clearSessionState', () => {
     await waitFor(() => expect(result.current.status).not.toBe('unknown'))
     act(() => acceptProfile(client, enrolled))
     await waitFor(() => expect(result.current.status).toBe('active'))
+  })
+
+  it('acceptProfile re-arms the forbidden refresh flag', () => {
+    markForbiddenRefreshUsed()
+    expect(forbiddenRefreshAvailable()).toBe(false)
+    const client = createQueryClient()
+    act(() => acceptProfile(client, enrolled))
+    expect(forbiddenRefreshAvailable()).toBe(true)
   })
 
   it('clearSessionState forces anonymous without refetching', async () => {

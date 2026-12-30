@@ -52,6 +52,6 @@ The authenticated frame: top bar, role filtered left nav, landing routes per rol
   - [x] `RequireRole` guard + path capability map on the `AppShell` wildcard child — AC-10, AC-11
   - [x] Unpredicted 403 triggers one `/me` refetch per session epoch — AC-6
 - [x] Verify it: `/check verify app shell & session handling`
-- [ ] Test it: `/test app shell & session handling`
+- [x] Test it: `/test app shell & session handling`
 - [ ] Review it (fresh model): `/check review app shell & session handling`
 - [ ] Document it: `/document app shell & session handling`

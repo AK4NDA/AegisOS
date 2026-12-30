@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { createQueryClient } from '../infrastructure/query-client'
+import { createQueryClient, queryKeys } from '../infrastructure/query-client'
 import type { UserProfile } from '../infrastructure/api/types'
 import { EnrollGuard, GuestOnly, RequireAuth, RequireRole } from './guards'
 
@@ -42,11 +42,19 @@ function meHandler(body: Parameters<typeof HttpResponse.json>[0], status = 200) 
   return http.get(`${BASE}/v1/auth/me`, () => HttpResponse.json(body, { status }))
 }
 
+function meDynamic(get: () => UserProfile) {
+  return http.get(`${BASE}/v1/auth/me`, () => HttpResponse.json(get()))
+}
+
 function renderGuard(
   element: ReactNode,
-  { at = '/vault', route = at }: { at?: string; route?: string } = {},
+  {
+    at = '/vault',
+    route = at,
+    client,
+  }: { at?: string; route?: string; client?: ReturnType<typeof createQueryClient> } = {},
 ) {
-  const queryClient = createQueryClient()
+  const queryClient = client ?? createQueryClient()
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>
@@ -230,6 +238,9 @@ describe('capabilityForPath', () => {
     expect(capabilityForPath('/profile')).toBe('profile.read')
     expect(capabilityForPath('/')).toBeNull()
     expect(capabilityForPath('/unknown')).toBeNull()
+    expect(capabilityForPath('/usersx')).toBeNull()
+    expect(capabilityForPath('/folders/abc')).toBe('folders.manage')
+    expect(capabilityForPath('/alerts/anything')).toBe('alerts.read')
   })
 })
 
@@ -284,5 +295,23 @@ describe('RequireRole', () => {
       { at: '/something-new', route: '/something-new' },
     )
     expect(await screen.findByText('placeholder')).toBeTruthy()
+  })
+
+  it('redirects when a /me refetch returns a demoted role', async () => {
+    let profile: UserProfile = admin
+    server.use(meDynamic(() => profile))
+    const client = createQueryClient()
+    renderGuard(
+      <RequireRole>
+        <div>admin area</div>
+      </RequireRole>,
+      { at: '/users', route: '/users', client },
+    )
+    expect(await screen.findByText('admin area')).toBeTruthy()
+    profile = user
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: queryKeys.authMe })
+    })
+    expect(await screen.findByText('vault page')).toBeTruthy()
   })
 })
