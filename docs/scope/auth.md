@@ -38,7 +38,7 @@ The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable 
 - [x] Review it (fresh model): `/check review mfa enrollment gate` — same-model degraded review, approve with nits, findings in `docs/reviews/2026-12-30-mfa-enrollment-gate.md`
 - [x] Document it: `/document mfa enrollment gate` — changelog entry under Unreleased (CHANGELOG.md is gitignored, local only)
 
-### 6. App shell & session handling · in-progress
+### 6. App shell & session handling · done
 
 The authenticated frame: top bar, role filtered left nav, landing routes per role, `/me` on load and on window focus, session expiry handling, and the alerts bell count.
 **Done when:** each role sees only its nav items and landing route; a 401 anywhere routes to login with a toast; an unpredicted 403 refreshes `/me` once; the bell polls open alerts every 60 s only while visible (admin and auditor).

@@ -1,7 +1,7 @@
 # 0006. App shell and session handling
 
 **Date**: 2026-12-30
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
