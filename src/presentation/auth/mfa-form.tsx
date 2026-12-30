@@ -43,6 +43,10 @@ export function MfaForm() {
     return () => clearInterval(id)
   }, [expiresAt, navigate])
 
+  const showFailure =
+    failure !== null &&
+    (throttled || (failure.lockDeadline === null && failure.backoffDeadline === null))
+
   if (expiresAt === null) {
     return <Navigate to="/login" replace />
   }
@@ -71,7 +75,11 @@ export function MfaForm() {
   function onCodeChange(value: string): void {
     const digits = value.replace(/\D/g, '').slice(0, 6)
     setCode(digits)
-    setFailure(null)
+    setFailure((prev) => {
+      if (!prev) return null
+      const hasDeadline = prev.lockDeadline !== null || prev.backoffDeadline !== null
+      return hasDeadline && throttled ? prev : null
+    })
     if (digits.length === 6 && !submitting && !throttled) {
       void submit(digits)
     }
@@ -110,13 +118,13 @@ export function MfaForm() {
           maxLength={6}
           value={code}
           onChange={(e) => onCodeChange(e.target.value)}
-          disabled={submitting}
+          disabled={submitting || throttled}
           placeholder="000000"
           className={codeInputClass}
         />
       </div>
 
-      {failure && (
+      {showFailure && failure && (
         <div
           role="alert"
           className="flex items-center gap-gutter-sm rounded-sm border border-tertiary-container bg-tertiary-container/20 px-gutter-md py-gutter-sm"

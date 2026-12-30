@@ -225,6 +225,32 @@ describe('MfaPage', () => {
     expect(input.value).toBe('')
   })
 
+  it('stays throttled after a 429 locked and blocks further submits', async () => {
+    let calls = 0
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/verify`, () => {
+        calls += 1
+        return HttpResponse.json(
+          { detail: { reason: 'locked', retry_after_seconds: 60 } },
+          { status: 429 },
+        )
+      }),
+    )
+    setPendingAuth('pending-xyz', 300)
+    const user_ = userEvent.setup()
+    renderAuth('/mfa')
+    const input = screen.getByLabelText('6-digit code') as HTMLInputElement
+    await user_.type(input, '123456')
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Too many attempts')
+    expect(input.disabled).toBe(true)
+    expect(
+      (screen.getByRole('button', { name: 'Verify code' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(calls).toBe(1)
+  })
+
   it('offers a way back to login that discards the pending token', async () => {
     setPendingAuth('pending-xyz', 300)
     const user_ = userEvent.setup()
