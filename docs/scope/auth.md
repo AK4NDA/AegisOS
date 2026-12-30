@@ -4,7 +4,7 @@ Slice 1 of the tracer bullet: prove the pipe. A user can sign in, pass the MFA c
 
 ## Features
 
-### 4. Sign in, MFA challenge & logout · in-progress
+### 4. Sign in, MFA challenge & logout · done
 
 Login, the 6 digit challenge with pending token countdown, lockout countdowns, and logout, all per spec sections 5.1, 5.2, and 5.4.
 **Done when:** good credentials reach the right next screen (MFA, enroll gate, or role landing); bad credentials, lockout, and rate limit show the specified inline states; logout clears everything and returns to login.
@@ -21,12 +21,18 @@ Login, the 6 digit challenge with pending token countdown, lockout countdowns, a
 - [x] Review it (fresh model): `/check review sign in, mfa challenge & logout` — same-model degraded review, findings fixed in `fix: address review findings on auth flow`
 - [x] Document it: `/document sign in, mfa challenge & logout` — changelog entry under Unreleased (CHANGELOG.md is gitignored, local only)
 
-### 5. MFA enrollment gate · needs a decision
+### 5. MFA enrollment gate · in-progress
 
-The hard gate for unenrolled users: QR from the server SVG, copyable secret, confirm code, and no other screen reachable until complete.
+The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable secret, confirm code, a sign out escape hatch, and no other screen reachable until complete.
 **Done when:** an authenticated user with `mfa_enrolled: false` is routed here and blocked from all protected routes; success flips the profile and lands on the role home; the secret is never persisted.
 
-- [ ] Design it (spec): `/architect mfa enrollment gate`
+- [x] Design it (spec): `/architect mfa enrollment gate`
+- spec [0005](../specs/0005-mfa-enrollment-gate.md) · code in `src/presentation/auth/enroll-form.tsx`, `src/routes/auth.tsx`, `src/presentation/guards.tsx`
+- [ ] Build it: `/develop mfa enrollment gate`
+- [ ] Verify it: `/check verify mfa enrollment gate`
+- [ ] Test it: `/test mfa enrollment gate`
+- [ ] Review it (fresh model): `/check review mfa enrollment gate`
+- [ ] Document it: `/document mfa enrollment gate`
 
 ### 6. App shell & session handling · needs a decision
 
