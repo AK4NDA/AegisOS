@@ -46,7 +46,7 @@ The authenticated frame: top bar, role filtered left nav, landing routes per rol
 - [x] Design it (spec): `/architect app shell & session handling`
 - spec [0006](../specs/0006-app-shell-session-handling.md) · code in `src/routes/shell.tsx`, `src/presentation/guards.tsx`, `src/infrastructure/api/errors.ts`, backend `app/api/alerts.py` in project beta
 - [x] Build it: `/develop app shell & session handling`
-  - [x] Backend `GET /v1/alerts/open-count` in project beta (COUNT, no audit write, role gated) — AC-7 (uncommitted on project-beta `main`)
+  - [x] Backend `GET /v1/alerts/open-count` in project beta (COUNT, no audit write, role gated) — AC-7 (backend commit `352659c` in project-beta)
   - [x] Alerts count query layer + `AlertsBell` in the top bar (60 s visible polling, focus refetch, `99+` cap) — AC-1, AC-8, AC-9
   - [x] User menu (Profile, Logout) replacing the standalone logout button — AC-1
   - [x] `RequireRole` guard + path capability map on the `AppShell` wildcard child — AC-10, AC-11
@@ -54,4 +54,4 @@ The authenticated frame: top bar, role filtered left nav, landing routes per rol
 - [x] Verify it: `/check verify app shell & session handling`
 - [x] Test it: `/test app shell & session handling`
 - [x] Review it (fresh model): `/check review app shell & session handling`
-- [ ] Document it: `/document app shell & session handling`
+- [x] Document it: `/document app shell & session handling`
