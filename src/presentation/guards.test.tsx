@@ -186,4 +186,34 @@ describe('EnrollGuard', () => {
     )
     expect(await screen.findByText('login page')).toBeTruthy()
   })
+
+  it('shows a skeleton while the session bootstrap is pending', async () => {
+    server.use(
+      http.get(`${BASE}/v1/auth/me`, () => new Promise<never>(() => {})),
+    )
+    const { container } = renderGuard(
+      <EnrollGuard>
+        <div>enroll form</div>
+      </EnrollGuard>,
+      { at: '/mfa/enroll', route: '/mfa/enroll' },
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(container.querySelector('.animate-pulse')).toBeTruthy()
+    expect(screen.queryByText('enroll form')).toBeNull()
+  })
+
+  it('shows a retryable error when bootstrap fails, then recovers', async () => {
+    server.use(meHandler({ detail: 'boom' }, 500))
+    const user_ = userEvent.setup()
+    renderGuard(
+      <EnrollGuard>
+        <div>enroll form</div>
+      </EnrollGuard>,
+      { at: '/mfa/enroll', route: '/mfa/enroll' },
+    )
+    expect(await screen.findByText('Something went wrong')).toBeTruthy()
+    server.use(meHandler(enrolling))
+    await user_.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('enroll form')).toBeTruthy()
+  })
 })

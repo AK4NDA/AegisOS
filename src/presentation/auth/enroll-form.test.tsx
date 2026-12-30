@@ -166,6 +166,126 @@ describe('EnrollForm', () => {
     expect(calls).toBe(2)
   })
 
+  it('lands on the role route after a successful confirm', async () => {
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => HttpResponse.json(ENROLL_START)),
+      http.post(`${BASE}/v1/auth/mfa/enroll/confirm`, () => HttpResponse.json(enrolled)),
+    )
+    const user_ = userEvent.setup()
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/mfa/enroll']}>
+          <Routes>
+            <Route path="/mfa/enroll" element={<EnrollForm />} />
+            <Route path="/vault" element={<div>vault page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await screen.findByText('JBSW Y3DP EHPK 3PXP')
+    await user_.type(screen.getByLabelText('Verification code'), '123456')
+    await user_.click(screen.getByRole('button', { name: 'Enable two-step verification' }))
+
+    expect(await screen.findByText('vault page')).toBeTruthy()
+  })
+
+  it('shows a generic inline error on a confirm 403', async () => {
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => HttpResponse.json(ENROLL_START)),
+      http.post(`${BASE}/v1/auth/mfa/enroll/confirm`, () =>
+        HttpResponse.json({ detail: 'already enrolled' }, { status: 403 }),
+      ),
+    )
+    const user_ = userEvent.setup()
+    renderForm()
+
+    await screen.findByText('JBSW Y3DP EHPK 3PXP')
+    await user_.type(screen.getByLabelText('Verification code'), '123456')
+    await user_.click(screen.getByRole('button', { name: 'Enable two-step verification' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The request could not be completed',
+    )
+  })
+
+  it('backs off for five seconds on a plain 429 confirm', async () => {
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => HttpResponse.json(ENROLL_START)),
+      http.post(`${BASE}/v1/auth/mfa/enroll/confirm`, () =>
+        HttpResponse.json({ detail: { reason: 'rate_limited' } }, { status: 429 }),
+      ),
+    )
+    const user_ = userEvent.setup()
+    renderForm()
+
+    await screen.findByText('JBSW Y3DP EHPK 3PXP')
+    await user_.type(screen.getByLabelText('Verification code'), '123456')
+    const submit = screen.getByRole('button', {
+      name: 'Enable two-step verification',
+    }) as HTMLButtonElement
+    await user_.click(submit)
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Too many requests')
+    const input = screen.getByLabelText('Verification code') as HTMLInputElement
+    expect(submit.disabled).toBe(true)
+    expect(input.disabled).toBe(true)
+    await waitFor(() => expect(input.disabled).toBe(false), { timeout: 8000 })
+    await user_.type(input, '123456')
+    expect(submit.disabled).toBe(false)
+  }, 10000)
+
+  it('clears the lockout failure and re-enables the form when the deadline passes', async () => {
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => HttpResponse.json(ENROLL_START)),
+      http.post(`${BASE}/v1/auth/mfa/enroll/confirm`, () =>
+        HttpResponse.json(
+          { detail: { reason: 'locked', retry_after_seconds: 2 } },
+          { status: 429 },
+        ),
+      ),
+    )
+    const user_ = userEvent.setup()
+    renderForm()
+
+    await screen.findByText('JBSW Y3DP EHPK 3PXP')
+    await user_.type(screen.getByLabelText('Verification code'), '123456')
+    await user_.click(screen.getByRole('button', { name: 'Enable two-step verification' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Too many attempts')
+    const input = screen.getByLabelText('Verification code') as HTMLInputElement
+    const submit = screen.getByRole('button', {
+      name: 'Enable two-step verification',
+    }) as HTMLButtonElement
+    expect(submit.disabled).toBe(true)
+    expect(input.disabled).toBe(true)
+    await waitFor(() => expect(input.disabled).toBe(false), { timeout: 6000 })
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user_.type(input, '123456')
+    expect(submit.disabled).toBe(false)
+  }, 10000)
+
+  it('exposes an accessible name for the code input, the QR, and errors', async () => {
+    server.use(
+      http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => HttpResponse.json(ENROLL_START)),
+      http.post(`${BASE}/v1/auth/mfa/enroll/confirm`, () =>
+        HttpResponse.json({ detail: 'bad code' }, { status: 401 }),
+      ),
+    )
+    const user_ = userEvent.setup()
+    renderForm()
+
+    await screen.findByText('JBSW Y3DP EHPK 3PXP')
+    expect(screen.getByLabelText('Verification code')).toBeTruthy()
+    expect(
+      screen.getByRole('img', { name: 'Authenticator enrollment QR code' }),
+    ).toBeTruthy()
+
+    await user_.type(screen.getByLabelText('Verification code'), '000000')
+    await user_.click(screen.getByRole('button', { name: 'Enable two-step verification' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Invalid code')
+  })
+
   it('cannot double submit while a confirm request is in flight', async () => {
     let calls = 0
     server.use(
