@@ -40,7 +40,9 @@ export function LoginForm() {
   const lockRemaining = useSecondsRemaining(failure?.lockDeadline ?? null)
   const backoffRemaining = useSecondsRemaining(failure?.backoffDeadline ?? null)
   const throttled = lockRemaining > 0 || backoffRemaining > 0
-  const canSubmit = !submitting && !throttled && username.length > 0 && password.length > 0
+  const trimmedUsername = username.trim()
+  const canSubmit =
+    !submitting && !throttled && trimmedUsername.length > 0 && password.length > 0
   const showFailure =
     failure !== null &&
     (throttled || (failure.lockDeadline === null && failure.backoffDeadline === null))
@@ -52,7 +54,7 @@ export function LoginForm() {
     setFailure(null)
     clearPendingAuth()
     try {
-      const result = await login(username, password)
+      const result = await login(trimmedUsername, password)
       if ('mfa_required' in result) {
         setPendingAuth(result.pending_token, result.expires_in)
         navigate('/mfa')

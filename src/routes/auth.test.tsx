@@ -97,6 +97,23 @@ describe('LoginPage', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Invalid username or password')
   })
 
+  it('trims surrounding whitespace from the username before submitting', async () => {
+    let seenBody: unknown = null
+    server.use(
+      http.post(`${BASE}/v1/auth/login`, async ({ request }) => {
+        seenBody = await request.json()
+        return HttpResponse.json(officer)
+      }),
+    )
+    const user_ = userEvent.setup()
+    renderAuth('/login')
+    await user_.type(screen.getByLabelText(/Username/), '  officer  ')
+    await user_.type(screen.getByLabelText(/Passcode/), 'secret1')
+    await user_.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText('vault page')).toBeTruthy()
+    expect(seenBody).toMatchObject({ username: 'officer' })
+  })
+
   it('routes an MFA required result to /mfa and stores the pending token', async () => {
     server.use(
       http.post(`${BASE}/v1/auth/login`, () =>
