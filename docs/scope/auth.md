@@ -36,7 +36,7 @@ The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable 
 - [ ] Verify it: `/check verify mfa enrollment gate`
 - [x] Test it: `/test mfa enrollment gate`
 - [x] Review it (fresh model): `/check review mfa enrollment gate` — same-model degraded review, approve with nits, findings in `docs/reviews/2026-12-30-mfa-enrollment-gate.md`
-- [ ] Document it: `/document mfa enrollment gate`
+- [x] Document it: `/document mfa enrollment gate` — changelog entry under Unreleased (CHANGELOG.md is gitignored, local only)
 
 ### 6. App shell & session handling · needs a decision
 
