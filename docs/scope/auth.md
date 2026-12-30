@@ -53,5 +53,5 @@ The authenticated frame: top bar, role filtered left nav, landing routes per rol
   - [x] Unpredicted 403 triggers one `/me` refetch per session epoch — AC-6
 - [x] Verify it: `/check verify app shell & session handling`
 - [x] Test it: `/test app shell & session handling`
-- [ ] Review it (fresh model): `/check review app shell & session handling`
+- [x] Review it (fresh model): `/check review app shell & session handling`
 - [ ] Document it: `/document app shell & session handling`
