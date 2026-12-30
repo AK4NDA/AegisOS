@@ -1,9 +1,10 @@
-import { QrCode, ShieldLock, Smartphone } from 'lucide-react'
+import { LogOut, QrCode, ShieldLock, Smartphone } from 'lucide-react'
 import type { MfaEnrollStart } from '../infrastructure/api/types'
 import { AuthFrame } from '../presentation/auth/auth-frame'
 import { EnrollForm } from '../presentation/auth/enroll-form'
 import { LoginForm } from '../presentation/auth/login-form'
 import { MfaForm } from '../presentation/auth/mfa-form'
+import { useSignOut } from '../presentation/session'
 import { strings } from '../strings'
 
 function CardHeader({
@@ -63,6 +64,7 @@ export function MfaPage() {
 }
 
 export function EnrollPage({ previewData }: { previewData?: MfaEnrollStart } = {}) {
+  const signOut = useSignOut()
   return (
     <AuthFrame
       context="AUTHENTICATOR ENROLLMENT"
@@ -85,9 +87,19 @@ export function EnrollPage({ previewData }: { previewData?: MfaEnrollStart } = {
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-sm border border-outline-variant bg-surface-container-lowest px-gutter-sm py-0.5 font-mono text-mono-sm text-on-surface-variant">
-          {strings['auth.enrollRequired']}
-        </span>
+        <div className="flex shrink-0 items-center gap-gutter-sm">
+          <span className="rounded-sm border border-outline-variant bg-surface-container-lowest px-gutter-sm py-0.5 font-mono text-mono-sm text-on-surface-variant">
+            {strings['auth.enrollRequired']}
+          </span>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-lowest px-gutter-sm py-1 font-label text-label-md text-on-surface-variant transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>{strings['shell.logout']}</span>
+          </button>
+        </div>
       </header>
       <EnrollForm previewData={previewData} />
     </AuthFrame>

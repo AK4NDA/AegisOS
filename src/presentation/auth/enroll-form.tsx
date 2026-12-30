@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { QrCode } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { mfaEnrollConfirm, mfaEnrollStart } from '../../infrastructure/api/auth'
@@ -76,7 +77,7 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
       acceptProfile(queryClient, profile)
       navigate(landingPathFor(profile.role))
     } catch (error) {
-      setFailure(authFailure(error, strings['auth.requestFailed']))
+      setFailure(authFailure(error, strings['auth.invalidCode']))
       setCode('')
     } finally {
       setSubmitting(false)
@@ -126,9 +127,10 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
               <div
                 role="img"
                 aria-label="Authenticator enrollment QR code"
-                className="[&>svg]:block [&>svg]:h-36 [&>svg]:w-36"
-                dangerouslySetInnerHTML={{ __html: enroll.qr_svg }}
-              />
+                className="flex items-center justify-center"
+              >
+                <QRCodeSVG value={enroll.otpauth_uri} size={144} aria-hidden="true" />
+              </div>
             </div>
 
             <div className="flex flex-col gap-gutter-xs">

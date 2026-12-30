@@ -28,7 +28,11 @@ The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable 
 
 - [x] Design it (spec): `/architect mfa enrollment gate`
 - spec [0005](../specs/0005-mfa-enrollment-gate.md) · code in `src/presentation/auth/enroll-form.tsx`, `src/routes/auth.tsx`, `src/presentation/guards.tsx`
-- [ ] Build it: `/develop mfa enrollment gate`
+- [x] Build it: `/develop mfa enrollment gate`
+  - [x] Client side QR via `qrcode.react` `QRCodeSVG` from `otpauth_uri`; `qr_svg` no longer injected
+  - [x] Sign out control in the `EnrollPage` header wired to `useSignOut`
+  - [x] Confirm 401 now shows the invalid code message; throttles and double submit verified
+  - [x] Tests: client side QR, secret hygiene, start retry freshness, sign out teardown, double submit (142 total green)
 - [ ] Verify it: `/check verify mfa enrollment gate`
 - [ ] Test it: `/test mfa enrollment gate`
 - [ ] Review it (fresh model): `/check review mfa enrollment gate`

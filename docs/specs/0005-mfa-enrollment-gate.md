@@ -130,10 +130,10 @@ The enroll screen renders its QR with `qrcode.react` (`QRCodeSVG`, `value={otpau
 
 ## Build plan
 
-1. Add `qrcode.react` and replace the `dangerouslySetInnerHTML` QR block in `EnrollForm` with `QRCodeSVG` (`value`, `size={144}`) fed by `otpauth_uri`; stop reading `qr_svg`. The `previewData` prop stays for tests and previews, but when provided its `otpauth_uri` also goes through the client side QR, never `qr_svg`. Satisfies **AC-3**, **AC-10**
-2. Add a sign out control to the `EnrollPage` header opposite the required badge, wired to `useSignOut`, satisfies **AC-7**
-3. Verify and tighten enroll start/confirm error mapping against AC-5 and AC-8 (generic retry for start errors, full throttle set for confirm), satisfies **AC-5**, **AC-8**, **AC-9**
-4. Extend tests: guard routing for all three session statuses, secret not persisted, throttle persistence on confirm 429, sign out teardown, start retry freshness, satisfies **AC-1**, **AC-2**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-9**
+1. Add `qrcode.react` and replace the `dangerouslySetInnerHTML` QR block in `EnrollForm` with `QRCodeSVG` (`value`, `size={144}`) fed by `otpauth_uri`; stop reading `qr_svg`. The `previewData` prop stays for tests and previews, but when provided its `otpauth_uri` also goes through the client side QR, never `qr_svg`. Satisfies **AC-3**, **AC-10** — done
+2. Add a sign out control to the `EnrollPage` header opposite the required badge, wired to `useSignOut`, satisfies **AC-7** — done
+3. Verify and tighten enroll start/confirm error mapping against AC-5 and AC-8 (generic retry for start errors, full throttle set for confirm), satisfies **AC-5**, **AC-8**, **AC-9** — done
+4. Extend tests: guard routing for all three session statuses, secret not persisted, throttle persistence on confirm 429, sign out teardown, start retry freshness, satisfies **AC-1**, **AC-2**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-9** — done
 5. Live verify pass against the backend with a fresh unenrolled account, satisfies all ACs
 
 ## Consequences
