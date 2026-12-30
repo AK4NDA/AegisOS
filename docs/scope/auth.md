@@ -34,7 +34,7 @@ The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable 
   - [x] Confirm 401 now shows the invalid code message; throttles and double submit verified
   - [x] Tests: client side QR, secret hygiene, start retry freshness, sign out teardown, double submit (142 total green)
 - [ ] Verify it: `/check verify mfa enrollment gate`
-- [ ] Test it: `/test mfa enrollment gate`
+- [x] Test it: `/test mfa enrollment gate`
 - [ ] Review it (fresh model): `/check review mfa enrollment gate`
 - [ ] Document it: `/document mfa enrollment gate`
 
