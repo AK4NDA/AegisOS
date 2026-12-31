@@ -4,12 +4,22 @@ The officer experience, the heart of the product. Browse everything readable, op
 
 ## Features
 
-### 7. Vault browse · needs a decision
+### 7. Vault browse · in-progress
 
 `/vault`: every document the officer may read, with classification, owner, access basis, folder, and updated columns; filters and paging reflected in the URL.
 **Done when:** the list matches the backend readable set exactly; Own / Shared / Clearance badges render; filters compose in the query string; paging shows the real total; empty, loading, and error states render.
 
-- [ ] Design it (spec): `/architect vault browse`
+- [x] Design it (spec): `/architect vault browse`
+- spec [0007](../specs/0007-vault-browse.md) · code in `src/routes/vault.tsx`, `src/infrastructure/api/`, `src/presentation/guards.tsx`
+- [ ] Build it: `/develop vault browse`
+  - [ ] Data layer: `VaultRow`/`VaultBrowseState` types, `GET /v1/vault` + `GET /v1/folders` clients, query keys (AC-1)
+  - [ ] Browse view on real data: rows, inspector real fields only, folder name join, skeleton/error/empty states (AC-1, AC-6, AC-8)
+  - [ ] Filter bar + footer pager driven by URL state: classification, owner, page, size (AC-3, AC-4, AC-5)
+  - [ ] Chrome cleanup + routing: drop fake dropdown and trash icon, static clearance label, `/vault/:id` placeholder, `RequireRole` + `ROUTE_CAPABILITIES` entry (AC-7, AC-9, AC-10)
+- [ ] Verify it: `/check verify vault browse`
+- [ ] Test it: `/test vault browse`
+- [ ] Review it (fresh model): `/check review vault browse`
+- [ ] Document it: `/document vault browse`
 
 ### 8. Document detail & actions · needs a decision
 
