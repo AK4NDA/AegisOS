@@ -16,11 +16,13 @@ Without a spec, `/develop` would inherit whatever the current code happens to do
 ## Requirements
 
 **User stories**:
+
 - As an officer, I want to be forced through MFA enrollment before using the vault so that my account meets the security bar.
 - As an officer, I want a clear QR code and manual setup key so that I can add the authenticator correctly on the first try.
 - As an officer, I want a way to sign out from the enroll screen so that a wrong account or a lost authenticator does not trap me.
 
 **Acceptance criteria** (the contract, each criterion is IDed and independently checkable):
+
 - **AC-1**: An authenticated session with `mfa_enrolled: false` (session status `enrolling`) is redirected to `/mfa/enroll` from every guarded surface: `RequireAuth` children, `GuestOnly` routes, and any direct navigation to a protected path.
 - **AC-2**: `/mfa/enroll` renders only for `enrolling` sessions; `active` sessions redirect to `landingPathFor(profile.role)`, `anonymous` sessions redirect to `/login`, and unknown/bootstrap states show the session screen.
 - **AC-3**: On mount (and on each retry after a start failure) the screen calls `POST /v1/auth/mfa/enroll/start`, then renders the QR code generated client side from the returned `otpauth_uri` plus the manual secret formatted in groups of four with a copy control.
@@ -40,11 +42,13 @@ Without a spec, `/develop` would inherit whatever the current code happens to do
 Render the QR in the browser with a small React QR component fed by the `otpauth_uri` the start endpoint already returns. The server `qr_svg` field is ignored entirely.
 
 **Pros**:
+
 - Removes `dangerouslySetInnerHTML` completely; no server markup ever enters the DOM, closing the review's XSS finding at the root
 - One small, boring, widely used dependency
 - The manual key path already proves the URI contents are correct
 
 **Cons**:
+
 - Adds a dependency and a few KB of bundle
 - Duplicates QR generation the backend already does (harmless, the backend field stays for API completeness)
 
@@ -53,10 +57,12 @@ Render the QR in the browser with a small React QR component fed by the `otpauth
 Keep rendering the backend SVG but pass it through DOMPurify with an SVG profile first.
 
 **Pros**:
+
 - No new QR dependency; reuses the backend's QR
 - Sanitization is a well understood pattern
 
 **Cons**:
+
 - Still injects server controlled markup into an auth adjacent page; a sanitizer misconfiguration or bypass becomes stored XSS in a classified system
 - Two sources of truth for what the QR encodes (server SVG vs URI) that can drift
 
@@ -65,9 +71,11 @@ Keep rendering the backend SVG but pass it through DOMPurify with an SVG profile
 Status quo: render `enroll.qr_svg` raw.
 
 **Pros**:
+
 - Zero work, zero dependencies
 
 **Cons**:
+
 - SVG event handler attributes in a compromised or buggy API response execute in the page; unacceptable posture for this system, and already flagged by review
 
 ## Decision
@@ -81,32 +89,37 @@ The enroll screen renders its QR with `qrcode.react` (`QRCodeSVG`, `value={otpau
 ## Feature design
 
 **Data model sketch**:
+
 - Client `EnrollSession` (component state only, not persisted): `secret: string`, `otpauth_uri: string`, plus UI state `code`, `submitting`, `failure` with optional `lockDeadline`/`backoffDeadline`. No entity, no table, no web storage.
 - Server side (already built, referenced not redesigned): pending TOTP secret stored AES-GCM sealed on the user row with `totp_enabled_at = null`; each `enroll/start` generates a fresh secret and invalidates the previous pending one; `enroll/confirm` sets `totp_enabled_at` and `totp_last_counter` on success.
 - `UserProfile.mfa_enrolled: boolean` flips to `true` via the confirm response and drives session status `enrolling` → `active`.
 
 **State transitions**:
+
 - Session status: `enrolling` → `active` on confirm success; `enrolling` → `anonymous` on sign out or session 401.
 - Enroll screen: `loading` → `ready` (start succeeded) → `confirming` → `active`; `loading`/`ready` → `loadFailed` (start error) → retry → `loading`.
 
 **API surface**:
-| Endpoint | Method | Key inputs | Key outputs | Auth | Key errors |
-|---|---|---|---|---|---|
-| /v1/auth/mfa/enroll/start | POST | none (session cookie) | secret, otpauth_uri, qr_svg (unused) | authenticated, unenrolled only | 401, 403 already enrolled, 429 rate limit |
-| /v1/auth/mfa/enroll/confirm | POST | code:string (req, 6 digits) | UserProfile (mfa_enrolled=true) | authenticated, unenrolled only | 401 invalid code, 403 already enrolled, 429 locked with retry_after_seconds |
-| every other protected route | any | — | — | denied for enrolling sessions | 403 mfa enrollment required (backend gate, spec 0003 backend) |
+
+| Endpoint                    | Method | Key inputs                  | Key outputs                          | Auth                           | Key errors                                                                  |
+| --------------------------- | ------ | --------------------------- | ------------------------------------ | ------------------------------ | --------------------------------------------------------------------------- |
+| /v1/auth/mfa/enroll/start   | POST   | none (session cookie)       | secret, otpauth_uri, qr_svg (unused) | authenticated, unenrolled only | 401, 403 already enrolled, 429 rate limit                                   |
+| /v1/auth/mfa/enroll/confirm | POST   | code:string (req, 6 digits) | UserProfile (mfa_enrolled=true)      | authenticated, unenrolled only | 401 invalid code, 403 already enrolled, 429 locked with retry_after_seconds |
+| every other protected route | any    | —                           | —                                    | denied for enrolling sessions  | 403 mfa enrollment required (backend gate, spec 0003 backend)               |
 
 **Value sourcing**:
-| Action | Value produced / displayed | Source |
-|---|---|---|
-| render QR | QR image | `otpauth_uri` from enroll/start response, encoded client side |
-| render manual key | grouped secret text | `secret` from enroll/start response, grouped client side (4 char groups) |
-| countdown timers | seconds remaining | `ApiError.receivedAt` plus `retry_after_seconds` or `RATE_LIMIT_BACKOFF_SECONDS` from `src/infrastructure/pending-auth.ts`, displayed through `formatCountdown` from `src/presentation/auth/countdown.ts` |
-| start failure message | inline error with retry | `strings['auth.enrollStartFailed']` |
-| post confirm landing | destination path | `profile.role` from confirm response through `landingPathFor` (domain gating, spec 0003) |
-| gate decision | redirect to /mfa/enroll | `session.profile.mfa_enrolled` from `/v1/auth/me` (spec 0003) |
+
+| Action                | Value produced / displayed | Source                                                                                                                                                                                                    |
+| --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| render QR             | QR image                   | `otpauth_uri` from enroll/start response, encoded client side                                                                                                                                             |
+| render manual key     | grouped secret text        | `secret` from enroll/start response, grouped client side (4 char groups)                                                                                                                                  |
+| countdown timers      | seconds remaining          | `ApiError.receivedAt` plus `retry_after_seconds` or `RATE_LIMIT_BACKOFF_SECONDS` from `src/infrastructure/pending-auth.ts`, displayed through `formatCountdown` from `src/presentation/auth/countdown.ts` |
+| start failure message | inline error with retry    | `strings['auth.enrollStartFailed']`                                                                                                                                                                       |
+| post confirm landing  | destination path           | `profile.role` from confirm response through `landingPathFor` (domain gating, spec 0003)                                                                                                                  |
+| gate decision         | redirect to /mfa/enroll    | `session.profile.mfa_enrolled` from `/v1/auth/me` (spec 0003)                                                                                                                                             |
 
 **Key invariants**:
+
 - An `enrolling` session can reach only `/mfa/enroll` (plus sign out); every other client route funnels back through the guards.
 - The pending TOTP secret exists only in component state on the client and sealed on the server; it is never persisted client side.
 - Each `enroll/start` call replaces the pending secret; the UI always shows the latest start response.
@@ -114,15 +127,18 @@ The enroll screen renders its QR with `qrcode.react` (`QRCodeSVG`, `value={otpau
 - Backend remains the enforcement point: even if client guards fail, the API denies protected routes for unenrolled sessions.
 
 **Security model**:
+
 - Both endpoints require an authenticated session and reject already enrolled users with 403; they are rate limited like the other auth endpoints.
 - Confirm shares the account lockout (5 failures, 15 minute lockout) with login and step up; the client mirrors the countdown but the server is authoritative.
 - The pending secret is AES-GCM sealed at rest on the server and never leaves the enroll screen's memory on the client; audit entries `mfa.enroll` start/confirm are written server side in the same transaction.
 - Compliance scope: classified system auth; no new PII, but the secret handling rules above are the security contract.
 
 **Configuration required**:
+
 - None. No new environment variables or credentials; `qrcode.react` is a bundled dependency.
 
 **Critical test scenarios** (each maps to an acceptance criterion in ## Requirements):
+
 - Happy path: unenrolled login → `/mfa/enroll` → start returns secret/URI → QR renders client side → six digit confirm → lands on role home with `mfa_enrolled: true`, verifies **AC-1**, **AC-3**, **AC-4**
 - Failure case: confirm returns 429 locked → countdown shows, form disabled until deadline, typing cannot cancel the throttle, verifies **AC-5**, **AC-9**
 - Auth/permission: enrolled session visiting `/mfa/enroll` redirects to role landing; anonymous session redirects to `/login`; start failure shows retry that fetches a fresh secret, verifies **AC-2**, **AC-8**
@@ -139,16 +155,19 @@ The enroll screen renders its QR with `qrcode.react` (`QRCodeSVG`, `value={otpau
 ## Consequences
 
 **Positive**:
+
 - The QR XSS finding from the spec 0004 review is closed by construction, not by sanitizer configuration.
 - The enroll screen gains the same throttle guarantees as login and MFA, ending the inconsistent error handling the review flagged.
 - Users trapped on the enroll screen get a real exit, matching the MFA challenge screen.
 
 **Negative / tradeoffs**:
+
 - One more dependency (`qrcode.react`) for a screen users see once.
 - The backend `qr_svg` field becomes dead weight on the client; it stays in the API for compatibility.
 - Voluntary re enrollment stays out of scope, so rotating an authenticator still requires an admin reset plus this same gate.
 
 **Neutral**:
+
 - No schema changes, no new endpoints, no new env vars; the backend contract is consumed as is.
 - Spec 0004's enroll routing note is superseded by this spec owning the enroll screen behavior.
 
@@ -160,6 +179,7 @@ The enroll screen renders its QR with `qrcode.react` (`QRCodeSVG`, `value={otpau
 ## References
 
 **Project sources** (verifiable, in this repo):
+
 - `docs/specs/0004-sign-in-mfa-logout/index.md` · pending token, countdown, and error mapping patterns this spec reuses
 - `docs/specs/0003-api-client-session-error-handling/index.md` · session bootstrap, `enrolling` status, and `{status, detail}` error contract
 - `docs/scope/auth.md` · feature 5 scope row and done when criteria
@@ -167,6 +187,7 @@ The enroll screen renders its QR with `qrcode.react` (`QRCodeSVG`, `value={otpau
 - `docs/reviews/2026-12-30-feat-sign-in-mfa-challenge-logout.md` · the review findings this spec resolves
 
 **Practices & standards**:
+
 - TOTP enrollment per RFC 6238 with the secret shown once and confirmed before activation
 - Defense in depth: client guards mirror the backend gate, which remains the enforcement point
 - Deny by default rendered silently, per project security posture

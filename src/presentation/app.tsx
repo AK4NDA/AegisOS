@@ -2,10 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { emitToast } from '../components/ui/toast-bus'
 import { configureErrorHandling } from '../infrastructure/api/errors'
-import {
-  forbiddenRefreshAvailable,
-  markForbiddenRefreshUsed,
-} from '../infrastructure/session'
+import { forbiddenRefreshAvailable, markForbiddenRefreshUsed } from '../infrastructure/session'
 import { createQueryClient, queryKeys } from '../infrastructure/query-client'
 import { EnrollGuard, GuestOnly, RequireAuth, RequireRole } from './guards'
 import { clearSessionState } from './session'

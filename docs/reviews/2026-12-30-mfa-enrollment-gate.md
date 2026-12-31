@@ -46,7 +46,7 @@ Feature 5 closes out the MFA enrollment gate: the server-supplied `qr_svg` is go
 - The XSS finding is closed by construction: `dangerouslySetInnerHTML` is fully removed, `qr_svg` is never read, and the test asserts `[data-server-qr]` is absent from the DOM — better than sanitization.
 - Throttle parity with login/MFA is real, not cosmetic: `throttled` gates the submit button, the input, and the `onSubmit` guard; deadlines derive from `ApiError.receivedAt` so countdowns can't drift; and the "type cannot cancel lockout" hole from the prior review is closed by disabling the input outright.
 - `EnrollPage` reuses `useSignOut` (logout call + `clearSessionState` + pending-auth clear + navigate), matching AC-7 exactly, and the test asserts both the `/auth/logout` call and the `/login` landing.
-- Test additions are genuinely behavioral: fresh-secret-on-retry asserts the *new* grouped secret renders, the storage-hygiene test scans both web-storage objects for the secret and `otpauth://`, and the double-submit test counts confirm invocations. The two new `guards.test.tsx` cases cover bootstrap pending/error states that were previously untested.
+- Test additions are genuinely behavioral: fresh-secret-on-retry asserts the _new_ grouped secret renders, the storage-hygiene test scans both web-storage objects for the secret and `otpauth://`, and the double-submit test counts confirm invocations. The two new `guards.test.tsx` cases cover bootstrap pending/error states that were previously untested.
 
 ## Test coverage
 

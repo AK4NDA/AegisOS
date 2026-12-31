@@ -198,9 +198,7 @@ describe('EnrollGuard', () => {
   })
 
   it('shows a skeleton while the session bootstrap is pending', async () => {
-    server.use(
-      http.get(`${BASE}/v1/auth/me`, () => new Promise<never>(() => {})),
-    )
+    server.use(http.get(`${BASE}/v1/auth/me`, () => new Promise<never>(() => {})))
     const { container } = renderGuard(
       <EnrollGuard>
         <div>enroll form</div>

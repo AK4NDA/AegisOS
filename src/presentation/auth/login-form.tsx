@@ -41,8 +41,7 @@ export function LoginForm() {
   const backoffRemaining = useSecondsRemaining(failure?.backoffDeadline ?? null)
   const throttled = lockRemaining > 0 || backoffRemaining > 0
   const trimmedUsername = username.trim()
-  const canSubmit =
-    !submitting && !throttled && trimmedUsername.length > 0 && password.length > 0
+  const canSubmit = !submitting && !throttled && trimmedUsername.length > 0 && password.length > 0
   const showFailure =
     failure !== null &&
     (throttled || (failure.lockDeadline === null && failure.backoffDeadline === null))

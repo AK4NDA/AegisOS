@@ -50,13 +50,13 @@ or regress decisions.
 
 Dev-only routes exist so every screen can be inspected in a browser:
 
-| URL | Screen |
-|---|---|
-| `/__login` | Boot login |
-| `/__mfa` | MFA challenge (seeds fake pending token) |
-| `/__enroll` | MFA enroll (mock `MfaEnrollStart` via `previewData`) |
-| `/__vault` | OS-desktop vault |
-| `/__gallery` | Component gallery |
+| URL          | Screen                                               |
+| ------------ | ---------------------------------------------------- |
+| `/__login`   | Boot login                                           |
+| `/__mfa`     | MFA challenge (seeds fake pending token)             |
+| `/__enroll`  | MFA enroll (mock `MfaEnrollStart` via `previewData`) |
+| `/__vault`   | OS-desktop vault                                     |
+| `/__gallery` | Component gallery                                    |
 
 Pattern: routes are added in `src/presentation/app.tsx` under
 `import.meta.env.DEV` only; preview wrappers live in `src/routes/previews.tsx`.
@@ -67,9 +67,14 @@ inspection only. Add a `__` route for every new ported screen.
 
 - `pnpm`/`node` are not on PATH in fresh shells — use
   `export PATH="$HOME/.local/node/bin:$PATH"` (Node v26, pnpm via corepack).
-- Vite dev server proxies `/v1` → `http://127.0.0.1:8000`; unauthenticated API
-  calls 401 and the global error handler redirects to `/login` — that's why
-  preview routes bypass the session.
+- Vite dev server proxies `/v1` → `VITE_BACKEND_ORIGIN` (default
+  `http://127.0.0.1:8000`, see `vite.config.ts`). `pnpm dev` targets localhost;
+  `pnpm dev:lan` (`--mode lan`) loads `.env.lan` which points at
+  `http://192.168.159.129:8000`. To use another backend, set
+  `VITE_BACKEND_ORIGIN` in `.env.local` or pass `--mode <name>` with a matching
+  `.env.<name>` file (all gitignored). Unauthenticated API calls 401 and the
+  global error handler redirects to `/login` — that's why preview routes
+  bypass the session.
 - Verify with: `pnpm typecheck`, `pnpm lint`, `pnpm format`,
   `./node_modules/.bin/vitest run`, `pnpm build`.
 - jsdom lacks `ResizeObserver` — stub it in component tests (see

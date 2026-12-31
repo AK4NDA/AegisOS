@@ -18,11 +18,13 @@ One boundary is explicit: `/vault` currently renders the standalone `VaultDeskto
 ## Requirements
 
 **User stories**:
+
 - As an admin or auditor, I want a bell showing my open alert count so that I notice security events without opening the feed.
 - As any signed in user, I want the nav and top bar to show only what my role allows so that the interface matches my permissions.
 - As any signed in user, I want a stale session or a mid session role change to resolve cleanly so that I am never stuck on a screen my role cannot use.
 
 **Acceptance criteria** (the contract, each criterion is IDed and independently checkable):
+
 - **AC-1**: The top bar shows the product name, the user's display name (falling back to `username` when `display_name` is null), a role badge, a clearance badge only when `profile.role === 'user'`, the theme toggle (state from `localStorage` key `aegisos-theme`, default `dark`, via `src/infrastructure/theme.ts`), a user menu containing Profile (navigates to `/profile`) and Logout (runs the full sign out teardown) that is keyboard accessible (Escape closes and returns focus to the trigger, arrow keys move between items, Enter activates), and an alerts bell only when the profile holds `alerts.read`.
 - **AC-2**: The left nav renders only items whose capability `can(profile.role, item.capability)` allows; the Alerts item is hidden for `user` because the backend denies officers on `/v1/alerts`.
 - **AC-3**: After login, MFA verify, and MFA enroll confirm, the user lands on `landingPathFor(profile.role)`; `RequireAuth` sends `anonymous` to `/login` and `enrolling` to `/mfa/enroll`; `GuestOnly` and `EnrollGuard` redirect `active` sessions to the landing route.
@@ -42,11 +44,13 @@ One boundary is explicit: `/vault` currently renders the standalone `VaultDeskto
 Add `GET /v1/alerts/open-count` to project beta as a thin COUNT query with no audit write, add a `RequireRole` guard driven by a path to capability map, replace the logout button with a user menu, and make the 403 handler refresh `/me` once per session.
 
 **Pros**:
+
 - The count is exact at any volume and costs one indexed COUNT per poll
 - No audit spam: the feed keeps its `alert.list` audit, the poll stays silent
 - Route guards close the direct URL gap the nav filter leaves
 
 **Cons**:
+
 - Touches two repos; the backend endpoint must ship before the bell works live
 - The once per session flag is one more piece of session state to reset correctly
 
@@ -55,9 +59,11 @@ Add `GET /v1/alerts/open-count` to project beta as a thin COUNT query with no au
 Poll `GET /v1/alerts?state=open` with a large limit and count `items` in the client.
 
 **Pros**:
+
 - Zero backend changes
 
 **Cons**:
+
 - Wrong once open alerts exceed the page limit, and each poll pays the `alert.list` audit write plus row transfer
 - The count silently under reports exactly when it matters most
 
@@ -66,9 +72,11 @@ Poll `GET /v1/alerts?state=open` with a large limit and count `items` in the cli
 Extend `AlertPage` with a total and let the count ride the existing list call, auditing like the feed.
 
 **Pros**:
+
 - One endpoint serves feed and badge
 
 **Cons**:
+
 - Every feed page load pays for a COUNT it does not need, and every 60 s poll writes an audit row, flooding the hash chained log with roughly 1400 entries per day per admin session
 
 ## Decision
@@ -88,27 +96,30 @@ No new entities and no migration. The count reads the existing `alerts` table: `
 No new state machine. Session status (`unknown | anonymous | enrolling | active | bootstrapError`) is unchanged; the 403 refresh only invalidates the `authMe` query and lets the existing session derivation re-run.
 
 **API surface**:
-| Endpoint | Method | Key inputs | Key outputs | Auth | Key errors |
-|---|---|---|---|---|---|
-| /v1/alerts/open-count | GET | none | `{ open_count: number }` | admin, auditor | 401, 403 |
-| /v1/auth/me | GET | none | UserProfile | session | 401 |
-| /v1/auth/logout | POST | none | 204 | session | 401 |
+
+| Endpoint              | Method | Key inputs | Key outputs              | Auth           | Key errors |
+| --------------------- | ------ | ---------- | ------------------------ | -------------- | ---------- |
+| /v1/alerts/open-count | GET    | none       | `{ open_count: number }` | admin, auditor | 401, 403   |
+| /v1/auth/me           | GET    | none       | UserProfile              | session        | 401        |
+| /v1/auth/logout       | POST   | none       | 204                      | session        | 401        |
 
 **Value sourcing** (every value each action produces, computes, or displays names where it comes from):
-| Action | Value produced / displayed | Source |
-|---|---|---|
-| Bell badge | open alert count | `GET /v1/alerts/open-count` → `open_count`, capped at `99+` for display |
-| Bell visibility | show or hide bell | `can(profile.role, 'alerts.read')` from the `/v1/auth/me` profile |
-| Nav items | which links render | `can(profile.role, item.capability)` per `NAV_ITEMS` entry |
-| Top bar identity | display name, role badge, clearance badge | `/v1/auth/me` → `display_name` (fallback `username` when null), `role`, `clearance` (clearance badge only when `role === 'user'`) |
-| Theme toggle state | current theme | `localStorage` key `aegisos-theme` via `src/infrastructure/theme.ts`, default `dark` |
-| Bell poll interval | 60 seconds | named constant in the alerts query module |
-| Landing route | post auth destination | `landingPathFor(profile.role)` in `src/domain/gating.ts` |
-| Session expired toast | message text | `strings['error.sessionExpired']` |
-| Route guard decision | allow or redirect | path to capability map (new, covering every `NAV_ITEMS` path: `/search` → `vault.search`, `/shared` → `vault.shared`, `/folders*` → `folders.manage`, `/users*` → `users.manage`, `/audit*` → `audit.read`, `/alerts` → `alerts.read`, `/profile` → `profile.read`) checked with `can(profile.role, capability)` |
-| 403 refresh flag | whether `/me` was already refetched this session | module state in `src/infrastructure/session.ts`, cleared by `bumpSessionEpoch` and by `acceptProfile` on login |
+
+| Action                | Value produced / displayed                       | Source                                                                                                                                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bell badge            | open alert count                                 | `GET /v1/alerts/open-count` → `open_count`, capped at `99+` for display                                                                                                                                                                                                                                          |
+| Bell visibility       | show or hide bell                                | `can(profile.role, 'alerts.read')` from the `/v1/auth/me` profile                                                                                                                                                                                                                                                |
+| Nav items             | which links render                               | `can(profile.role, item.capability)` per `NAV_ITEMS` entry                                                                                                                                                                                                                                                       |
+| Top bar identity      | display name, role badge, clearance badge        | `/v1/auth/me` → `display_name` (fallback `username` when null), `role`, `clearance` (clearance badge only when `role === 'user'`)                                                                                                                                                                                |
+| Theme toggle state    | current theme                                    | `localStorage` key `aegisos-theme` via `src/infrastructure/theme.ts`, default `dark`                                                                                                                                                                                                                             |
+| Bell poll interval    | 60 seconds                                       | named constant in the alerts query module                                                                                                                                                                                                                                                                        |
+| Landing route         | post auth destination                            | `landingPathFor(profile.role)` in `src/domain/gating.ts`                                                                                                                                                                                                                                                         |
+| Session expired toast | message text                                     | `strings['error.sessionExpired']`                                                                                                                                                                                                                                                                                |
+| Route guard decision  | allow or redirect                                | path to capability map (new, covering every `NAV_ITEMS` path: `/search` → `vault.search`, `/shared` → `vault.shared`, `/folders*` → `folders.manage`, `/users*` → `users.manage`, `/audit*` → `audit.read`, `/alerts` → `alerts.read`, `/profile` → `profile.read`) checked with `can(profile.role, capability)` |
+| 403 refresh flag      | whether `/me` was already refetched this session | module state in `src/infrastructure/session.ts`, cleared by `bumpSessionEpoch` and by `acceptProfile` on login                                                                                                                                                                                                   |
 
 **Key invariants**:
+
 - The bell and its polling exist only for profiles holding `alerts.read`; the `user` role never calls `/v1/alerts/open-count`.
 - The open count endpoint performs no `audit.append`; only the feed list keeps its `alert.list` audit entry.
 - At most one `/v1/auth/me` refetch is triggered by unpredicted 403s per session epoch; the flag lives in `src/infrastructure/session.ts`, is checked before firing, set after firing, and is cleared by `bumpSessionEpoch` (sign out, session expiry) and by `acceptProfile` (fresh login).
@@ -119,9 +130,11 @@ No new state machine. Session status (`unknown | anonymous | enrolling | active 
 `GET /v1/alerts/open-count` uses the same `require_role("alert.list", UserRole.ADMIN, UserRole.AUDITOR)` gate as the feed, returns only a count (no alert content), and is subject to the MFA enrollment gate like every other non exempt `/v1` route (unenrolled sessions get the standard `mfa_enrollment_required` denial). The frontend hides the bell and nav items by capability and treats `RequireRole` as presentation; every API call is still authorized server side. No new secrets, env vars, or stored tokens.
 
 **Configuration required**:
+
 - None on the frontend. On project beta, add `("GET", "/v1/alerts/open-count"): "alert.list"` to the `GATE_ACTIONS` map in `app/api/deps.py`. This only names the audit action used if the MFA enrollment gate denies the call; it does not exempt the route (exemption is controlled solely by `ENROLLMENT_EXEMPT_PATHS`, which the count route is not added to).
 
 **Critical test scenarios** (each maps to an acceptance criterion in ## Requirements):
+
 - Happy path: admin signs in, bell shows the live open count, clicking it opens `/alerts`; nav shows Users, Audit log hidden, Alerts and Profile shown, verifies **AC-1**, **AC-2**, **AC-8**, **AC-9**
 - Role change: an admin is demoted mid session, the next 403 triggers one `/me` refetch, nav drops Users and the bell disappears, verifies **AC-6**, **AC-11**
 - Failure case: two unpredicted 403s in one session produce exactly one `/me` refetch; after sign out and sign in the flag is armed again, verifies **AC-6**
@@ -143,16 +156,19 @@ Ordered for Tracer Bullet: the backend count endpoint lands first so the bell ha
 ## Consequences
 
 **Positive**:
+
 - The bell count is exact and cheap; the audit chain stays clean because polling writes nothing
 - Direct URLs can no longer bypass the role model inside the shell
 - Mid session privilege changes self heal through the bounded `/me` refresh instead of requiring a manual reload
 
 **Negative / tradeoffs**:
+
 - The feature spans two repositories; the backend endpoint must deploy before the bell shows real data (the client degrades to no badge on fetch error)
 - The once per session 403 flag adds session state that must reset on every teardown path; a missed reset would suppress a needed refresh
 - `RequireRole` duplicates capability knowledge in a path map that must be kept in sync with `NAV_ITEMS` and future routes
 
 **Neutral**:
+
 - The count endpoint deliberately deviates from the audit everything convention; this is recorded here and in the backend change so a later audit does not flag it as a gap
 - The user menu replaces a working logout button, a small UX regression risk if the menu is less discoverable
 - Officers land on `/vault`, which is still the standalone prototype outside `AppShell`; they get the full frame (nav, bell is hidden anyway for `user`, user menu) only once the real vault screen adopts the shell

@@ -37,8 +37,6 @@ describe('AuthFrame', () => {
   it('renders the card content and a theme toggle', () => {
     renderFrame()
     expect(screen.getByText('card body')).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: /switch to (light|dark) theme/i }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: /switch to (light|dark) theme/i })).toBeTruthy()
   })
 })

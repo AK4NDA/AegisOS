@@ -4,10 +4,7 @@ import { useNavigate } from 'react-router'
 import { Badge } from '../components/ui/badge'
 import { IconButton } from '../components/ui/icon-button'
 import { can } from '../domain/gating'
-import {
-  ALERTS_OPEN_COUNT_POLL_MS,
-  alertsOpenCount,
-} from '../infrastructure/api/alerts'
+import { ALERTS_OPEN_COUNT_POLL_MS, alertsOpenCount } from '../infrastructure/api/alerts'
 import { queryKeys } from '../infrastructure/query-client'
 import { strings } from '../strings'
 import { useSession } from './session'
@@ -41,12 +38,7 @@ export function AlertsBell() {
 
   return (
     <span className="relative inline-flex">
-      <IconButton
-        tone="ghost"
-        size="md"
-        aria-label={label}
-        onClick={() => navigate('/alerts')}
-      >
+      <IconButton tone="ghost" size="md" aria-label={label} onClick={() => navigate('/alerts')}>
         <Bell className="h-4 w-4" aria-hidden />
       </IconButton>
       {count !== undefined && count > 0 && (

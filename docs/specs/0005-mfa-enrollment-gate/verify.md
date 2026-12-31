@@ -26,16 +26,16 @@ _Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `
 
 ## Acceptance-criteria coverage
 
-| AC | Covered by |
-|---|---|
-| AC-1 | steps 1; guards.test.tsx |
-| AC-2 | step 2; guards.test.tsx |
-| AC-3 | step 3 |
-| AC-4 | step 5 |
-| AC-5 | steps 6-8 |
-| AC-6 | step 10 |
-| AC-7 | step 11 |
-| AC-8 | step 12 |
-| AC-9 | steps 7, 9 |
-| AC-10 | step 4 |
-| AC-11 | step 13 |
+| AC    | Covered by               |
+| ----- | ------------------------ |
+| AC-1  | steps 1; guards.test.tsx |
+| AC-2  | step 2; guards.test.tsx  |
+| AC-3  | step 3                   |
+| AC-4  | step 5                   |
+| AC-5  | steps 6-8                |
+| AC-6  | step 10                  |
+| AC-7  | step 11                  |
+| AC-8  | step 12                  |
+| AC-9  | steps 7, 9               |
+| AC-10 | step 4                   |
+| AC-11 | step 13                  |

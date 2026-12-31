@@ -36,4 +36,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- Enrollment QR code is rendered client side from the `otpauth_uri`; the server supplied `qr_svg` markup is no longer injected into the page, closing a markup injection path on the auth screen
+- Enrollment QR code is rendered client side from the `otpauth_uri`; the server supplied `qr_svg` markup is no longer injected into the page, closing a markup injection path on the auth screen.

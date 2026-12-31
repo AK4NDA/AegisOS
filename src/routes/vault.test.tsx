@@ -95,7 +95,9 @@ describe('VaultDesktop', () => {
   it('purges a trashed document after confirmation', async () => {
     const user_ = userEvent.setup()
     await openTrash(user_)
-    await user_.click(screen.getAllByRole('button', { name: 'Purge Permanently' })[0] as HTMLElement)
+    await user_.click(
+      screen.getAllByRole('button', { name: 'Purge Permanently' })[0] as HTMLElement,
+    )
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Purge Permanently?')).toBeTruthy()

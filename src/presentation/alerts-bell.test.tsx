@@ -33,9 +33,7 @@ function meHandler(profile: UserProfile) {
 }
 
 function countHandler(body: { open_count: number } | { detail: string }, status = 200) {
-  return http.get(`${BASE}/v1/alerts/open-count`, () =>
-    HttpResponse.json(body, { status }),
-  )
+  return http.get(`${BASE}/v1/alerts/open-count`, () => HttpResponse.json(body, { status }))
 }
 
 function renderBell() {
