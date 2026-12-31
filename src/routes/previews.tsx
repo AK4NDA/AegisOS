@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import { QueryClient, QueryClientProvider, type QueryFunctionContext } from '@tanstack/react-query'
+import type { ClassificationLevel } from '../lib/classification'
 import type { MfaEnrollStart } from '../infrastructure/api/types'
+import type { VaultBrowseParams, VaultRow } from '../infrastructure/api/vault'
 import { setPendingAuth } from '../infrastructure/pending-auth'
 import { EnrollPage, MfaPage } from './auth'
+import { VaultDesktop, VaultDocumentPage } from './vault'
 
 const PREVIEW_ENROLL: MfaEnrollStart = {
   secret: 'JBSWY3DPEHPK3PXP',
@@ -20,4 +24,77 @@ export function MfaPreviewPage() {
 
 export function EnrollPreviewPage() {
   return <EnrollPage previewData={PREVIEW_ENROLL} />
+}
+
+const PREVIEW_OWNERS = ['asmith', 'bjones', 'cdyer']
+const PREVIEW_FOLDERS = [
+  { id: 'f1', name: 'Operations' },
+  { id: 'f2', name: 'Intel Reports' },
+]
+
+const PREVIEW_DOCS: VaultRow[] = Array.from({ length: 60 }, (_, i) => ({
+  id: `pv${i}`,
+  title: `Briefing_${String(i + 1).padStart(3, '0')}.pdf`,
+  description: i % 3 === 0 ? 'Quarterly briefing notes' : null,
+  owner_id: `u${i % 3}`,
+  owner_username: PREVIEW_OWNERS[i % 3] as string,
+  classification: ((i % 5) + 1) as ClassificationLevel,
+  is_owner: i % 4 === 0,
+  access: i % 4 === 0 ? 'own' : i % 3 === 0 ? 'shared' : 'clearance',
+  folder_id: i % 5 === 0 ? null : i % 2 === 0 ? 'f1' : 'f2',
+  created_at: '2026-12-01T10:00:00Z',
+  updated_at: `2026-12-${String(1 + (i % 28)).padStart(2, '0')}T14:35:00Z`,
+}))
+
+function previewQueryFn({ queryKey }: QueryFunctionContext): Promise<unknown> {
+  const [domain, , params] = queryKey
+  if (domain === 'vault') {
+    const p = params as VaultBrowseParams
+    const limit = p.limit ?? 50
+    const offset = p.offset ?? 0
+    const filtered = PREVIEW_DOCS.filter(
+      (d) =>
+        (p.classification === undefined || d.classification === p.classification) &&
+        (!p.owner || d.owner_username.toLowerCase() === p.owner.toLowerCase()),
+    )
+    return Promise.resolve({
+      documents: filtered.slice(offset, offset + limit),
+      total: filtered.length,
+      limit,
+      offset,
+    })
+  }
+  if (domain === 'folders') return Promise.resolve({ folders: PREVIEW_FOLDERS })
+  return Promise.reject(new Error(`No preview fixture for ${String(domain)}`))
+}
+
+function createVaultPreviewClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        queryFn: previewQueryFn,
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
+        retry: false,
+      },
+    },
+  })
+}
+
+export function VaultBrowsePreviewPage() {
+  const [client] = useState(createVaultPreviewClient)
+  return (
+    <QueryClientProvider client={client}>
+      <VaultDesktop operatorName="Demo Officer" clearance={3} documentPathPrefix="/__vault/doc" />
+    </QueryClientProvider>
+  )
+}
+
+export function VaultDocumentPreviewPage() {
+  const [client] = useState(createVaultPreviewClient)
+  return (
+    <QueryClientProvider client={client}>
+      <VaultDocumentPage />
+    </QueryClientProvider>
+  )
 }

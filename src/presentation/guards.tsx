@@ -59,6 +59,7 @@ export function EnrollGuard({ children }: { children: ReactNode }) {
 }
 
 const ROUTE_CAPABILITIES: ReadonlyArray<readonly [string, Capability]> = [
+  ['/vault', 'vault.browse'],
   ['/search', 'vault.search'],
   ['/shared', 'vault.shared'],
   ['/folders', 'folders.manage'],

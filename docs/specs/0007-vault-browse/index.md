@@ -1,19 +1,11 @@
 # 0007. Wire Vault browse to the readable documents API
 
 **Date**: 2026-12-31
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
 The Vault Browse view on the `/vault` desktop becomes real: it lists every document the officer may read from `GET /v1/vault`, with server side filters and paging whose state lives in the URL. The other desktop views (My Documents, Shared With Me, Trash) stay prototype mock until their own slices. Clicking Open on a document lands on a plain read only `/vault/:id` placeholder card until feature 8 builds the real detail screen.
-
-## Context
-
-Slice 2 of the tracer bullet starts here. Auth, the app shell, and the API client are done; the officer's core loop begins with seeing what they can read. The `/vault` route already renders the Stitch OS desktop prototype with mock seed data and a "Vault Browse" view explicitly badged `UNION · PENDING BACKEND`; this spec is what that badge was waiting for.
-
-The backend contract is fixed and was verified live on 2026-12-31: `GET /v1/vault` returns `{documents, total, limit, offset}` where each row carries `id`, `title`, `description`, `owner_id`, `owner_username`, `classification` (1 to 5), `is_owner`, `access` (`own`, `shared`, `clearance`), `folder_id`, `created_at`, `updated_at`. It honors `classification` and `owner` params; `owner` is a case insensitive exact username match. `access`, `folder_id`, `sort`, and `q` params are ignored by the backend today, so folder and access basis filtering cannot be server side yet. Rows carry `folder_id` but no folder name; `GET /v1/folders` supplies names. Vault rows have no size, hash, mime, or version count, so the prototype inspector's mock fields have no source.
-
-Product spec section 5.5 defines the list semantics (every readable document, access basis badges, URL reflected filters, server paging, deny by default with no hints of hidden documents). The build approach is Tracer Bullet: this slice runs end to end through the real endpoint, the query layer, URL state, and error handling before document detail or upload build on it.
 
 ## Requirements
 
@@ -36,47 +28,6 @@ Product spec section 5.5 defines the list semantics (every readable document, ac
 - **AC-8**: The browse view renders skeleton rows while loading, an inline error banner with retry on failure, "No documents match." with a Clear filters button when filters produce zero rows, and "Your vault is empty. Upload your first document." when the unfiltered readable set is empty.
 - **AC-9**: Prototype only chrome is removed from the desktop: the VIEWING AS CLEARANCE dropdown and the Trash Bin icon are gone; the top bar search box remains an instant client side title filter over the currently loaded page (no debounce, no minimum length), not the feature 14 search.
 - **AC-10**: `/vault` and `/vault/:id` are wrapped in `RequireRole`, and `['/vault', 'vault.browse']` is added to `ROUTE_CAPABILITIES` in `src/presentation/guards.tsx` (the guard resolves capability by path prefix, so `/vault/:id` is covered automatically; without the map entry the guard renders children for any role); admin and auditor sessions cannot reach them; the `My Documents`, `Shared With Me`, and Trash views remain mock and issue no API calls in this slice.
-
-## Options considered
-
-### Option 1: Wire the existing OS desktop browse view (chosen)
-
-Keep the Stitch desktop metaphor and replace only the Vault Browse view's data path with `GET /v1/vault`, adding a filter row and footer pager inside the explorer window.
-
-**Pros**:
-
-- Matches where officers already land after login; the prototype anticipated this exact wiring.
-- Reuses the window, inspector, and selection model the design system already has.
-
-**Cons**:
-
-- The desktop metaphor constrains the spec 5.5 column layout; access basis and folder live in the inspector and row subtitles rather than a real table.
-- Mock views beside real data risk confusion until their slices land.
-
-### Option 2: New tabular list per spec 5.5
-
-Build the spec's column table as the `/vault` screen and set the desktop prototype aside.
-
-**Pros**:
-
-- Matches the written spec literally; simplest mental model.
-
-**Cons**:
-
-- Discards the approved desktop UI officers already see; two vault surfaces would compete.
-- The desktop icons (folders, classification, shared) already map onto planned features.
-
-### Option 3: Desktop grid plus spec columns hybrid
-
-Keep the desktop shell but render spec 5.5 columns inside the file grid area.
-
-**Pros**:
-
-- Closest to both artifacts at once.
-
-**Cons**:
-
-- Fights the desktop layout (icon grid is not a table); highest implementation cost for marginal gain.
 
 ## Decision
 
@@ -143,12 +94,12 @@ Officer role only: `/vault` and `/vault/:id` sit behind `RequireRole` with the `
 
 Tracer Bullet ordering: the thinnest real path (list → select → inspector → open) lands first, then filters and paging thicken it.
 
-1. Add `VaultRow`/`VaultBrowseState` types, `GET /v1/vault` and `GET /v1/folders` API functions, and query keys in `src/infrastructure/`, satisfies **AC-1**
-2. Wire the Vault Browse view to the query with skeleton, error banner, and empty states; strip mock fields from the inspector and join folder names, satisfies **AC-1**, **AC-6**, **AC-8**
-3. Add the explorer filter row (classification select, owner input) and footer pager (range, size select, prev/next) driven by `useSearchParams`, satisfies **AC-3**, **AC-4**, **AC-5**
-4. Remove VIEWING AS CLEARANCE dropdown and Trash Bin icon; replace clearance display with a static profile label; keep top search as client title filter, satisfies **AC-9**
-5. Add Open action and the `/vault/:id` placeholder card; add `['/vault', 'vault.browse']` to `ROUTE_CAPABILITIES` and wrap `/vault` and `/vault/:id` in `RequireRole`, satisfies **AC-7**, **AC-10**
-6. Tests: query param parsing/serialization, row mapping, filter and paging URL round trip, empty/error states, role guard on both routes, inspector real fields only, satisfies all ACs
+1. Add `VaultRow`/`VaultBrowseState` types, `GET /v1/vault` and `GET /v1/folders` API functions, and query keys in `src/infrastructure/`, satisfies **AC-1** — done
+2. Wire the Vault Browse view to the query with skeleton, error banner, and empty states; strip mock fields from the inspector and join folder names, satisfies **AC-1**, **AC-6**, **AC-8** — done
+3. Add the explorer filter row (classification select, owner input) and footer pager (range, size select, prev/next) driven by `useSearchParams`, satisfies **AC-3**, **AC-4**, **AC-5** — done
+4. Remove VIEWING AS CLEARANCE dropdown and Trash Bin icon; replace clearance display with a static profile label; keep top search as client title filter, satisfies **AC-9** — done
+5. Add Open action and the `/vault/:id` placeholder card; add `['/vault', 'vault.browse']` to `ROUTE_CAPABILITIES` and wrap `/vault` and `/vault/:id` in `RequireRole`, satisfies **AC-7**, **AC-10** — done
+6. Tests: query param parsing/serialization, row mapping, filter and paging URL round trip, empty/error states, role guard on both routes, inspector real fields only, satisfies all ACs — done
 
 ## Consequences
 

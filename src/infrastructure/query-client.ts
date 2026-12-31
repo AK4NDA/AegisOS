@@ -1,9 +1,13 @@
 import { QueryClient } from '@tanstack/react-query'
+import type { VaultBrowseParams } from './api/vault'
 import { ApiError } from './api/types'
 
 export const queryKeys = {
   authMe: ['auth', 'me'] as const,
   alertsOpenCount: ['alerts', 'open-count'] as const,
+  vaultBrowse: (params: VaultBrowseParams) => ['vault', 'browse', params] as const,
+  vaultRow: (id: string) => ['vault', 'row', id] as const,
+  folders: ['folders', 'list'] as const,
 }
 
 export function invalidateByPrefix(

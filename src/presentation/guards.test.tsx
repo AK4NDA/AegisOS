@@ -239,6 +239,9 @@ describe('capabilityForPath', () => {
     expect(capabilityForPath('/usersx')).toBeNull()
     expect(capabilityForPath('/folders/abc')).toBe('folders.manage')
     expect(capabilityForPath('/alerts/anything')).toBe('alerts.read')
+    expect(capabilityForPath('/vault')).toBe('vault.browse')
+    expect(capabilityForPath('/vault/doc-1')).toBe('vault.browse')
+    expect(capabilityForPath('/vaultx')).toBeNull()
   })
 })
 
@@ -293,6 +296,47 @@ describe('RequireRole', () => {
       { at: '/something-new', route: '/something-new' },
     )
     expect(await screen.findByText('placeholder')).toBeTruthy()
+  })
+
+  it('lets an officer into /vault and /vault/:id', async () => {
+    server.use(meHandler(user))
+    renderGuard(
+      <RequireRole>
+        <div>vault browse</div>
+      </RequireRole>,
+      { at: '/vault', route: '/vault' },
+    )
+    expect(await screen.findByText('vault browse')).toBeTruthy()
+    cleanup()
+    renderGuard(
+      <RequireRole>
+        <div>vault detail</div>
+      </RequireRole>,
+      { at: '/vault/:id', route: '/vault/doc-1' },
+    )
+    expect(await screen.findByText('vault detail')).toBeTruthy()
+  })
+
+  it('redirects an auditor away from /vault', async () => {
+    server.use(meHandler(auditorProfile))
+    renderGuard(
+      <RequireRole>
+        <div>vault browse</div>
+      </RequireRole>,
+      { at: '/vault', route: '/vault' },
+    )
+    expect(await screen.findByText('audit page')).toBeTruthy()
+  })
+
+  it('redirects an admin away from /vault/:id', async () => {
+    server.use(meHandler(admin))
+    renderGuard(
+      <RequireRole>
+        <div>vault detail</div>
+      </RequireRole>,
+      { at: '/vault/:id', route: '/vault/doc-1' },
+    )
+    expect(await screen.findByText('users page')).toBeTruthy()
   })
 
   it('redirects when a /me refetch returns a demoted role', async () => {
