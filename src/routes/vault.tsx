@@ -1425,7 +1425,7 @@ export function VaultDesktop({
                         {vaultQuery.data && browseRows.length === 0 && (
                           <div className="flex flex-col items-start gap-gutter-sm py-gutter-lg">
                             <p className="text-body-md text-outline">
-                              {vaultQuery.data.documents.length === 0 &&
+                              {vaultQuery.data.total === 0 &&
                               browseState.classification === null &&
                               !browseState.owner
                                 ? 'Your vault is empty. Upload your first document.'

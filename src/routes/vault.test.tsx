@@ -327,6 +327,17 @@ describe('VaultDesktop browse view', () => {
     expect(await screen.findByText('Doc_00.pdf')).toBeTruthy()
   })
 
+  it('shows the no match message, not the empty vault message, past the last page', async () => {
+    const docs = Array.from({ length: 60 }, (_, i) =>
+      vaultRow({ id: `v${i}`, title: `Doc_${String(i).padStart(2, '0')}.pdf` }),
+    )
+    useVaultHandlers(docs, 60)
+    renderVault('/vault?size=25&page=4')
+    expect(await screen.findByText('No documents match.')).toBeTruthy()
+    expect(screen.getByText('Showing 76–60 of 60')).toBeTruthy()
+    expect(screen.queryByText('Your vault is empty. Upload your first document.')).toBeNull()
+  })
+
   it('opens the document detail page from the inspector', async () => {
     const user_ = userEvent.setup()
     useVaultHandlers([vaultRow({ id: 'v1', title: 'Quarterly_Brief.pdf' })], 1)
