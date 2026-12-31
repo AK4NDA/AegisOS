@@ -326,7 +326,7 @@ function getDefaultIconPositions(desktopHeight: number): Record<string, Point> {
 }
 
 const DESKTOP_ICON_CLASS =
-  'pointer-events-auto absolute flex w-[88px] cursor-grab touch-none select-none flex-col items-center gap-1 rounded-sm border border-transparent px-1 py-1 text-center transition-colors duration-100 hover:bg-surface-container/90 hover:border-outline-variant active:cursor-grabbing'
+  'pointer-events-auto absolute flex w-[88px] cursor-pointer touch-none select-none flex-col items-center gap-1 rounded-sm border border-transparent px-1 py-1 text-center transition-colors duration-100 hover:bg-surface-container/90 hover:border-outline-variant active:cursor-grabbing'
 
 function DesktopIconButton({
   id,
@@ -531,6 +531,7 @@ export function VaultDesktop({
   const [desktopSize, setDesktopSize] = useState({ w: 1280, h: 720 })
   const windowDrag = useRef<{ start: Point; origin: Point } | null>(null)
   const iconDragId = useRef<string | null>(null)
+  const iconDragPos = useRef<Point | null>(null)
 
   useEffect(() => {
     const el = desktopRef.current
@@ -551,11 +552,17 @@ export function VaultDesktop({
 
   const winSize = useMemo(
     () => ({
-      w: Math.min(1024, Math.max(480, desktopSize.w - 248)),
-      h: Math.min(640, Math.max(360, desktopSize.h - 32)),
+      w: Math.min(1024, Math.max(360, desktopSize.w - 248), Math.max(280, desktopSize.w - 16)),
+      h: Math.min(640, Math.max(280, desktopSize.h - 32), Math.max(200, desktopSize.h - 16)),
     }),
     [desktopSize],
   )
+
+  const clampPopupPos = (p: Point): Point => ({
+    x: Math.min(Math.max(0, desktopSize.w - winSize.w), Math.max(0, p.x)),
+    y: Math.min(Math.max(0, desktopSize.h - winSize.h), Math.max(0, p.y)),
+  })
+  const popupPosClamped = clampPopupPos(popupPos)
 
   const query = search.trim().toLowerCase()
   const isBrowseView = view === 'browse'
@@ -814,7 +821,7 @@ export function VaultDesktop({
     e.preventDefault()
     windowDrag.current = {
       start: { x: e.clientX, y: e.clientY },
-      origin: popupPos,
+      origin: popupPosClamped,
     }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
@@ -822,14 +829,12 @@ export function VaultDesktop({
   const moveWindowDrag = (e: PointerEvent<HTMLDivElement>) => {
     const drag = windowDrag.current
     if (!drag) return
-    const wW = winSize.w
-    const minX = Math.min(0, -wW + 140)
-    const maxX = Math.max(0, desktopSize.w - 140)
-    const maxY = Math.max(0, desktopSize.h - 40)
-    setPopupPos({
-      x: Math.min(maxX, Math.max(minX, drag.origin.x + (e.clientX - drag.start.x))),
-      y: Math.min(maxY, Math.max(0, drag.origin.y + (e.clientY - drag.start.y))),
-    })
+    setPopupPos(
+      clampPopupPos({
+        x: drag.origin.x + (e.clientX - drag.start.x),
+        y: drag.origin.y + (e.clientY - drag.start.y),
+      }),
+    )
   }
 
   const endWindowDrag = (e: PointerEvent<HTMLDivElement>) => {
@@ -842,11 +847,13 @@ export function VaultDesktop({
 
   const startIconDrag = (id: string) => {
     iconDragId.current = id
+    iconDragPos.current = null
   }
 
   const moveIconDrag = (point: Point) => {
     const id = iconDragId.current
     if (!id) return
+    iconDragPos.current = point
     const el = desktopRef.current?.querySelector<HTMLElement>(`[data-desktop-icon="${id}"]`)
     const maxX = Math.max(8, desktopSize.w - (el?.offsetWidth ?? 88) - 8)
     const maxY = Math.max(8, desktopSize.h - (el?.offsetHeight ?? 88) - 8)
@@ -859,14 +866,70 @@ export function VaultDesktop({
     }))
   }
 
+  const resolveIconPosition = (
+    id: string,
+    point: Point,
+    positions: Record<string, Point>,
+  ): Point => {
+    const desktop = desktopRef.current
+    const els = Array.from(desktop?.querySelectorAll<HTMLElement>('[data-desktop-icon]') ?? [])
+    const draggedEl = els.find((el) => el.dataset.desktopIcon === id)
+    const w = draggedEl?.offsetWidth || 88
+    const h = draggedEl?.offsetHeight || 72
+    const maxX = Math.max(8, desktopSize.w - w - 8)
+    const maxY = Math.max(8, desktopSize.h - h - 8)
+    const others = els
+      .filter((el) => el.dataset.desktopIcon !== id)
+      .map((el) => {
+        const oid = el.dataset.desktopIcon ?? ''
+        const p = positions[oid] ?? defaultIconPositions[oid] ?? { x: 16, y: 16 }
+        return {
+          x: p.x,
+          y: p.y,
+          w: el.offsetWidth || 88,
+          h: el.offsetHeight || 72,
+        }
+      })
+    const clampPoint = (p: Point): Point => ({
+      x: Math.min(maxX, Math.max(8, p.x)),
+      y: Math.min(maxY, Math.max(8, p.y)),
+    })
+    const overlaps = (p: Point, o: { x: number; y: number; w: number; h: number }): boolean =>
+      p.x < o.x + o.w && p.x + w > o.x && p.y < o.y + o.h && p.y + h > o.y
+    const hits = (p: Point) => others.some((o) => overlaps(p, o))
+    let candidate = clampPoint(point)
+    for (let i = 0; i < 16 && hits(candidate); i += 1) {
+      const blocker = others.find((o) => overlaps(candidate, o))
+      if (!blocker) break
+      const options = [
+        { x: candidate.x, y: blocker.y + blocker.h + 4 },
+        { x: candidate.x, y: blocker.y - h - 4 },
+        { x: blocker.x + blocker.w + 4, y: candidate.y },
+        { x: blocker.x - w - 4, y: candidate.y },
+      ]
+      const free = options.map(clampPoint).find((p) => !hits(p))
+      if (!free) break
+      candidate = free
+    }
+    return candidate
+  }
+
   const endIconDrag = () => {
+    const id = iconDragId.current
+    const point = iconDragPos.current
     iconDragId.current = null
+    iconDragPos.current = null
+    if (!id || !point) return
+    setIconPositions((prev) => ({
+      ...prev,
+      [id]: resolveIconPosition(id, point, prev),
+    }))
   }
 
   const windowStyle: CSSProperties =
     windowState === 'maximized'
       ? { left: 0, top: 0, width: '100%', height: '100%' }
-      : { left: popupPos.x, top: popupPos.y, width: winSize.w, height: winSize.h }
+      : { left: popupPosClamped.x, top: popupPosClamped.y, width: winSize.w, height: winSize.h }
 
   const windowMaximized = windowState === 'maximized'
 
