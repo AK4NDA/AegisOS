@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { QrCode } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { mfaEnrollConfirm, mfaEnrollStart } from '../../infrastructure/api/auth'
 import type { MfaEnrollStart } from '../../infrastructure/api/types'
@@ -33,6 +33,7 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
   const [submitting, setSubmitting] = useState(false)
   const [failure, setFailure] = useState<AuthFailure | null>(null)
   const [copied, setCopied] = useState(false)
+  const startPromiseRef = useRef<Promise<MfaEnrollStart> | null>(null)
 
   const lockRemaining = useSecondsRemaining(failure?.lockDeadline ?? null)
   const backoffRemaining = useSecondsRemaining(failure?.backoffDeadline ?? null)
@@ -43,8 +44,10 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
 
   useEffect(() => {
     if (previewData) return
+    startPromiseRef.current ??= mfaEnrollStart()
+    const promise = startPromiseRef.current
     let cancelled = false
-    mfaEnrollStart()
+    promise
       .then((data) => {
         if (!cancelled) setEnroll(data)
       })
@@ -110,6 +113,7 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
             <button
               type="button"
               onClick={() => {
+                startPromiseRef.current = null
                 setLoadFailed(false)
                 setEnroll(null)
                 setAttempt((n) => n + 1)
@@ -187,8 +191,7 @@ export function EnrollForm({ previewData }: { previewData?: MfaEnrollStart } = {
               setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
               setFailure((prev) => {
                 if (!prev) return null
-                const hasDeadline =
-                  prev.lockDeadline !== null || prev.backoffDeadline !== null
+                const hasDeadline = prev.lockDeadline !== null || prev.backoffDeadline !== null
                 return hasDeadline && throttled ? prev : null
               })
             }}
