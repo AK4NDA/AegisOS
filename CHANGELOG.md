@@ -29,10 +29,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Role based route guards on every mapped shell path (`/search`, `/shared`, `/folders`, `/users`, `/audit`, `/alerts`, `/profile`) redirecting to the role landing route, with nav items, bell visibility, and guard decisions updating live when a `/me` refetch returns a changed role
 - Unpredicted 403 responses (anything but `mfa_enrollment_required`) trigger exactly one `/me` refetch per session so privilege changes take effect without re-login
 - Test coverage for the shell work: role change redirects and nav updates, display name fallback, menu navigation, path map edges, forbidden refresh rearm, and once per epoch 403 wiring (167 tests)
+- Vault Browse wired to `GET /v1/vault` end to end (see spec 0007): real rows with classification badge, owner (`You` for own documents), access badge with a shared-by tooltip, folder name or `Unfiled`, and timestamps; classification and owner filters compose into URL params with a debounced owner input, and the footer pager offers 25/50/100 page sizes with a `Showing X–Y of Z` range
+- `/vault/:id` document detail card that resolves its row from router state or by paging `GET /v1/vault`, so reloads, bookmarks, and direct links render valid documents instead of a false not-found; skeleton while resolving and "Document not found" only for unreadable ids
+- Role gate on `/vault` and `/vault/:id` via `RequireRole` with the `vault.browse` capability, redirecting admin and auditor sessions to their landing routes
+- Backend free preview routes `/__vault` and `/__vault/doc/:id` that serve fixture rows through the query layer for UI work without a backend
+- Desktop polish on the vault screen: dropped icons resolve to the nearest non overlapping spot instead of stacking, icons show a pointer cursor until dragged, and the explorer window stays fully inside the desktop while dragging
+- Test coverage for vault browse: URL state parse and serialize edge cases, browse view mapping and folder join, filter param round trips, paging and past the end ranges, error retry and folders failure degradation, detail page with and without router state, and role guard redirects (201 tests)
+
+### Removed
+
+- The VIEWING AS CLEARANCE dropdown and the desktop Trash icon from the vault chrome; clearance now shows as a static `CLEARANCE: LVL n · NAME` label and trash lives only in the mock Trash view
 
 ### Fixed
 
 - Enrollment confirm shows "Invalid code. Try again." on a 401 instead of a generic request failure
+- Pages past the last page of vault results showed "Your vault is empty" instead of "No documents match."; the empty vault message now keys off the real total, not the current page's row count
+- The vault empty state blamed filters even when the taskbar title search hid every row; it now shows "No titles match your search." for search caused empties
 
 ### Security
 
