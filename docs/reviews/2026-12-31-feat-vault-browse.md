@@ -61,3 +61,11 @@ The change wires the `/vault` desktop's Vault Browse view to `GET /v1/vault` wit
 ## Test coverage
 
 Strong for the slice: 12 unit tests for parse/serialize/labels/formatting, 21 component tests covering default view, row mapping, folder join, `You` vs username, filter→API→URL round trip, empty/error/retry states, folders-failure degradation, paging forward/back, past-the-end behavior, the Open→detail flow, client title search, and the not-found state; guards tests cover both routes for officer/admin/auditor. Gaps: the detail page's actual field rendering is only lightly asserted (heading + one badge), the reload-loses-state behavior is untested (it is the Major above), and the owner-filter test doesn't assert request params (Minor above).
+
+## Resolution (post review fixes)
+
+All findings addressed in the working tree after this report:
+
+- Major: `VaultDocumentPage` now falls back to `findVaultRow(id)` (pages `GET /v1/vault` until the id is found, preserving `owner_username`/`access`/`is_owner`) when `location.state` is absent, with a skeleton while loading. New test: "loads the document detail by id without router state".
+- Minor: folders query gated on `enabled: !!doc`; empty state distinguishes search-caused empties ("No titles match your search."); filter test now captures `request.url` and asserts `classification`/`owner` params.
+- Nits: `accessLabel` imports `VaultAccess`; dead `trash` icon slot removed; mock `LEVELS` palette replaced by `classificationFor`. The `onUnhandledFrame` nit was a false positive: this repo is on msw 3.x where `server.listen()` takes `onUnhandledFrame`, not the msw 2 `onUnhandledRequest`; the original code was correct and was left unchanged.

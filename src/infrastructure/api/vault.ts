@@ -55,3 +55,14 @@ export function vaultBrowse(params: VaultBrowseParams): Promise<VaultPage> {
 export function listFolders(): Promise<FolderList> {
   return apiGet<FolderList>('/folders')
 }
+
+export async function findVaultRow(id: string): Promise<VaultRow | null> {
+  let offset = 0
+  for (;;) {
+    const page = await vaultBrowse({ limit: 100, offset })
+    const hit = page.documents.find((doc) => doc.id === id)
+    if (hit) return hit
+    offset += page.documents.length
+    if (page.documents.length === 0 || offset >= page.total) return null
+  }
+}

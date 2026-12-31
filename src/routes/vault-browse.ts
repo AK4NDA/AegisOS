@@ -1,3 +1,4 @@
+import type { VaultAccess } from '../infrastructure/api/vault'
 import { isClassificationLevel, type ClassificationLevel } from '../lib/classification'
 
 export type VaultView = 'my' | 'shared' | 'browse' | 'trash'
@@ -52,7 +53,7 @@ export function serializeVaultBrowseState(state: VaultBrowseState): URLSearchPar
   return params
 }
 
-export function accessLabel(access: 'own' | 'shared' | 'clearance'): string {
+export function accessLabel(access: VaultAccess): string {
   if (access === 'own') return 'Own'
   if (access === 'shared') return 'Shared'
   return 'Clearance'

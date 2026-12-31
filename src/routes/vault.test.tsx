@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../infrastructure/query-client'
 import type { VaultRow } from '../infrastructure/api/vault'
@@ -45,6 +45,7 @@ function vaultRow(overrides: Partial<VaultRow> = {}): VaultRow {
 
 let vaultCalls = 0
 let folderCalls = 0
+let vaultRequestUrls: string[] = []
 
 function useVaultHandlers(
   documents: VaultRow[] = [],
@@ -53,9 +54,11 @@ function useVaultHandlers(
 ) {
   vaultCalls = 0
   folderCalls = 0
+  vaultRequestUrls = []
   server.use(
     http.get(`${BASE}/v1/vault`, ({ request }) => {
       vaultCalls += 1
+      vaultRequestUrls.push(request.url)
       const url = new URL(request.url)
       const limit = Number(url.searchParams.get('limit') ?? 50)
       const offset = Number(url.searchParams.get('offset') ?? 0)
@@ -80,13 +83,36 @@ function useVaultHandlers(
   )
 }
 
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname + location.search}</output>
+}
+
 function renderVault(entry = '/vault?view=my', ui?: React.ReactElement) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
-          <Route path="/vault" element={ui ?? <VaultDesktop />} />
-          <Route path="/vault/:id" element={<VaultDocumentPage />} />
+          <Route
+            path="/vault"
+            element={
+              ui ?? (
+                <>
+                  <VaultDesktop />
+                  <LocationProbe />
+                </>
+              )
+            }
+          />
+          <Route
+            path="/vault/:id"
+            element={
+              <>
+                <VaultDocumentPage />
+                <LocationProbe />
+              </>
+            }
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -245,9 +271,21 @@ describe('VaultDesktop browse view', () => {
 
   it('sends classification and owner filters to the API and reflects them in the URL', async () => {
     const user_ = userEvent.setup()
-    useVaultHandlers([vaultRow()], 1)
+    useVaultHandlers(
+      [
+        vaultRow(),
+        vaultRow({
+          id: 'v2',
+          title: 'Other.pdf',
+          owner_username: 'bjones',
+          classification: 1,
+        }),
+      ],
+      2,
+    )
     renderVault('/vault')
-    await screen.findByText('Quarterly_Brief.pdf')
+    expect(await screen.findByText('Quarterly_Brief.pdf')).toBeTruthy()
+    expect(screen.getByText('Other.pdf')).toBeTruthy()
 
     await user_.selectOptions(screen.getByRole('combobox', { name: /classification/i }), '3')
     await waitFor(() => expect(vaultCalls).toBeGreaterThan(1))
@@ -255,6 +293,13 @@ describe('VaultDesktop browse view', () => {
     const ownerInput = screen.getByPlaceholderText('exact username')
     await user_.type(ownerInput, 'asmith')
     await waitFor(() => expect(vaultCalls).toBeGreaterThan(2), { timeout: 2000 })
+
+    const lastUrl = new URL(vaultRequestUrls.at(-1) ?? '')
+    expect(lastUrl.searchParams.get('classification')).toBe('3')
+    expect(lastUrl.searchParams.get('owner')).toBe('asmith')
+    await waitFor(() => expect(screen.queryByText('Other.pdf')).toBeNull())
+    expect(screen.getByTestId('location').textContent).toContain('classification=3')
+    expect(screen.getByTestId('location').textContent).toContain('owner=asmith')
   })
 
   it('renders an empty state with clear filters when nothing matches', async () => {
@@ -338,6 +383,13 @@ describe('VaultDesktop browse view', () => {
     expect(screen.queryByText('Your vault is empty. Upload your first document.')).toBeNull()
   })
 
+  it('loads the document detail by id without router state', async () => {
+    useVaultHandlers([vaultRow({ id: 'v9', title: 'Direct_Link.pdf' })], 1)
+    renderVault('/vault/v9')
+    expect(await screen.findByRole('heading', { name: 'Direct_Link.pdf' })).toBeTruthy()
+    expect(screen.getByText('CONFIDENTIAL')).toBeTruthy()
+  })
+
   it('opens the document detail page from the inspector', async () => {
     const user_ = userEvent.setup()
     useVaultHandlers([vaultRow({ id: 'v1', title: 'Quarterly_Brief.pdf' })], 1)
@@ -360,11 +412,23 @@ describe('VaultDesktop browse view', () => {
     expect(screen.queryByText('Alpha.pdf')).toBeNull()
     expect(screen.getByText('Beta.pdf')).toBeTruthy()
   })
+
+  it('shows a search specific message when title search hides every row', async () => {
+    const user_ = userEvent.setup()
+    useVaultHandlers([vaultRow()], 1)
+    renderVault('/vault')
+    expect(await screen.findByText('Quarterly_Brief.pdf')).toBeTruthy()
+    await user_.type(screen.getByPlaceholderText(/search dossiers/i), 'zzzz')
+    expect(await screen.findByText('No titles match your search.')).toBeTruthy()
+    expect(screen.queryByText('No documents match.')).toBeNull()
+  })
 })
 
 describe('VaultDocumentPage', () => {
-  it('renders the not found state without row state', () => {
+  it('renders the not found state without row state', async () => {
+    useVaultHandlers([], 0)
     renderVault('/vault/missing')
-    expect(screen.getByText('Document not found')).toBeTruthy()
+    expect(await screen.findByText('Document not found')).toBeTruthy()
+    expect(folderCalls).toBe(0)
   })
 })

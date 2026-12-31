@@ -35,7 +35,7 @@ import { ThemeToggle } from '../presentation/theme'
 import { strings } from '../strings'
 import { cn } from '../lib/utils'
 import { classificationFor, type ClassificationLevel } from '../lib/classification'
-import { listFolders, vaultBrowse, type VaultRow } from '../infrastructure/api/vault'
+import { findVaultRow, listFolders, vaultBrowse, type VaultRow } from '../infrastructure/api/vault'
 import { queryKeys } from '../infrastructure/query-client'
 import { ErrorBanner } from '../components/ui/error-banner'
 import { Skeleton } from '../components/ui/skeleton'
@@ -51,34 +51,6 @@ import {
 } from './vault-browse'
 
 const CURRENT_USER = 'M. Vance'
-
-interface LevelMeta {
-  name: string
-  badgeClass: string
-}
-
-const LEVELS: Record<number, LevelMeta> = {
-  1: {
-    name: 'UNCLASSIFIED',
-    badgeClass: 'bg-success-container text-on-success-container border-success/30',
-  },
-  2: {
-    name: 'RESTRICTED',
-    badgeClass: 'bg-surface-container-high text-on-surface border-outline-variant',
-  },
-  3: {
-    name: 'CONFIDENTIAL',
-    badgeClass: 'bg-secondary-container text-on-secondary-container border-primary/30',
-  },
-  4: {
-    name: 'SECRET',
-    badgeClass: 'bg-warning-container text-on-warning-container border-warning/40',
-  },
-  5: {
-    name: 'TOP SECRET',
-    badgeClass: 'bg-tertiary-container text-on-tertiary-container border-tertiary/30',
-  },
-}
 
 interface VaultDocument {
   id: string
@@ -299,12 +271,11 @@ const SEED_TRASH: TrashItem[] = [
 ]
 
 function levelBadgeClass(level: number): string {
-  return `inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm border font-mono text-mono-sm ${LEVELS[level]?.badgeClass ?? LEVELS[1].badgeClass}`
+  return `inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm border font-mono text-mono-sm ${classificationFor(level).classes}`
 }
 
 function LevelBadge({ level }: { level: number }) {
-  const meta = LEVELS[level] ?? LEVELS[1]
-  return <span className={levelBadgeClass(level)}>{meta.name}</span>
+  return <span className={levelBadgeClass(level)}>{classificationFor(level).label}</span>
 }
 
 interface Point {
@@ -320,7 +291,6 @@ function getDefaultIconPositions(desktopHeight: number): Record<string, Point> {
     browse: { x: 16, y: 100 },
     classification: { x: 16, y: 196 },
     upload: { x: 112, y: 196 },
-    trash: { x: 16, y: bottomY },
     account: { x: 112, y: bottomY },
   }
 }
@@ -807,7 +777,7 @@ export function VaultDesktop({
   const viewMeta = VIEWS.find((v) => v.id === view)
   const windowVisible = windowState === 'popup' || windowState === 'maximized'
 
-  const currentLevel = LEVELS[clearance] ?? LEVELS[4]
+  const currentClearanceLabel = classificationFor(clearance).label
 
   const dockView = inTrashView
     ? { icon: Trash, label: 'Trash Bin', iconClass: 'text-tertiary' as const }
@@ -1429,7 +1399,9 @@ export function VaultDesktop({
                               browseState.classification === null &&
                               !browseState.owner
                                 ? 'Your vault is empty. Upload your first document.'
-                                : 'No documents match.'}
+                                : vaultQuery.data.documents.length > 0 && query
+                                  ? 'No titles match your search.'
+                                  : 'No documents match.'}
                             </p>
                             {(browseState.classification !== null || browseState.owner) && (
                               <button
@@ -1802,7 +1774,7 @@ export function VaultDesktop({
                 <LevelBadge level={clearance} />
               </div>
               <p className="font-body text-body-sm text-outline">
-                Automatically set to your clearance ({currentLevel.name}).
+                Automatically set to your clearance ({currentClearanceLabel}).
               </p>
             </div>
 
@@ -1873,7 +1845,7 @@ export function VaultDesktop({
                 <LevelBadge level={clearance} />
               </div>
               <p className="font-body text-body-sm text-outline">
-                Automatically set to your clearance ({currentLevel.name}).
+                Automatically set to your clearance ({currentClearanceLabel}).
               </p>
             </div>
           </form>
@@ -1933,13 +1905,32 @@ export function VaultDocumentPage() {
   const { id } = useParams()
   const location = useLocation()
   const state = location.state as { doc?: VaultRow } | null
-  const doc = state?.doc && state.doc.id === id ? state.doc : null
-  const foldersQuery = useQuery({ queryKey: queryKeys.folders, queryFn: listFolders })
+  const stateDoc = state?.doc && state.doc.id === id ? state.doc : null
+  const rowQuery = useQuery({
+    queryKey: queryKeys.vaultRow(id ?? ''),
+    queryFn: () => findVaultRow(id ?? ''),
+    enabled: !stateDoc && !!id,
+  })
+  const doc = stateDoc ?? rowQuery.data ?? null
+  const foldersQuery = useQuery({
+    queryKey: queryKeys.folders,
+    queryFn: listFolders,
+    enabled: !!doc,
+  })
   const folderName = useMemo(() => {
     if (!doc?.folder_id) return 'Unfiled'
     const match = foldersQuery.data?.folders.find((f) => f.id === doc.folder_id)
     return match?.name ?? 'Unfiled'
   }, [doc, foldersQuery.data])
+
+  if (rowQuery.isPending && !stateDoc) {
+    return (
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-gutter-md p-gutter-lg">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    )
+  }
 
   if (!doc) {
     return (
