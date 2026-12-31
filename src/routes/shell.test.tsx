@@ -132,6 +132,12 @@ describe('AppShell navigation', () => {
     expect(screen.getByRole('button', { name: 'officer' })).toBeTruthy()
   })
 
+  it('falls back to the username when display_name is empty or blank', async () => {
+    renderShell({ ...officer, display_name: '   ' })
+    expect((await screen.findAllByText('officer')).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'officer' })).toBeTruthy()
+  })
+
   it('drops admin nav items and the bell when the role changes to user', async () => {
     let profile: UserProfile = admin
     const client = createQueryClient()

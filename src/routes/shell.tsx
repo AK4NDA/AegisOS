@@ -39,7 +39,11 @@ export function AppShell() {
   const signOut = useSignOut()
   const navigate = useNavigate()
   const profile = session.profile
-  const displayName = profile ? (profile.display_name ?? profile.username) : null
+  const displayName = profile
+    ? profile.display_name?.trim()
+      ? profile.display_name
+      : profile.username
+    : null
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
