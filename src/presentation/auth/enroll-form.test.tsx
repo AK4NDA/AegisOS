@@ -306,11 +306,14 @@ describe('EnrollForm', () => {
 
   it('cannot double submit while a confirm request is in flight', async () => {
     let calls = 0
+    let release: () => void = () => {}
     server.use(
       http.post(`${BASE}/v1/auth/mfa/enroll/start`, () => HttpResponse.json(ENROLL_START)),
       http.post(`${BASE}/v1/auth/mfa/enroll/confirm`, async () => {
         calls += 1
-        await new Promise((resolve) => setTimeout(resolve, 50))
+        await new Promise<void>((resolve) => {
+          release = resolve
+        })
         return HttpResponse.json(enrolled)
       }),
     )
@@ -323,8 +326,13 @@ describe('EnrollForm', () => {
       name: 'Enable two-step verification',
     }) as HTMLButtonElement
     await user_.click(submit)
-    await user_.click(submit)
+    await waitFor(() => expect(calls).toBe(1))
 
+    await user_.click(submit)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls).toBe(1)
+
+    release()
     await waitFor(() => expect(calls).toBe(1))
   })
 })
