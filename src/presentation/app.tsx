@@ -7,7 +7,12 @@ import { createQueryClient, queryKeys } from '../infrastructure/query-client'
 import { EnrollGuard, GuestOnly, RequireAuth, RequireRole } from './guards'
 import { clearSessionState } from './session'
 import { EnrollPage, LoginPage, MfaPage } from '../routes/auth'
-import { EnrollPreviewPage, MfaPreviewPage, VaultBrowsePreviewPage } from '../routes/previews'
+import {
+  EnrollPreviewPage,
+  MfaPreviewPage,
+  VaultBrowsePreviewPage,
+  VaultDocumentPreviewPage,
+} from '../routes/previews'
 import { AppShell, PlaceholderPage } from '../routes/shell'
 import { VaultDesktopSession, VaultDocumentPage } from '../routes/vault'
 
@@ -50,6 +55,7 @@ export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
             ),
           },
           { path: '/__vault', element: <VaultBrowsePreviewPage /> },
+          { path: '/__vault/doc/:id', element: <VaultDocumentPreviewPage /> },
           { path: '/__login', element: <LoginPage /> },
           { path: '/__mfa', element: <MfaPreviewPage /> },
           { path: '/__enroll', element: <EnrollPreviewPage /> },

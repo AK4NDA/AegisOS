@@ -500,10 +500,12 @@ export function VaultDesktopSession() {
 export function VaultDesktop({
   operatorName = CURRENT_USER,
   clearance = 4,
+  documentPathPrefix = '/vault',
   onSignOut,
 }: {
   operatorName?: string
   clearance?: number
+  documentPathPrefix?: string
   onSignOut?: () => void
 }) {
   const navigate = useNavigate()
@@ -983,7 +985,7 @@ export function VaultDesktop({
       return (
         <button
           type="button"
-          onClick={() => navigate(`/vault/${row.id}`, { state: { doc: row } })}
+          onClick={() => navigate(`${documentPathPrefix}/${row.id}`, { state: { doc: row } })}
           className="inline-flex w-full items-center justify-center gap-gutter-xs rounded-sm border border-primary/50 bg-primary-container px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary-container hover:bg-primary hover:text-on-primary"
         >
           <FolderOpen className="h-4 w-4" aria-hidden="true" />

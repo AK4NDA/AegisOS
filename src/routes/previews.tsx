@@ -5,7 +5,7 @@ import type { MfaEnrollStart } from '../infrastructure/api/types'
 import type { VaultBrowseParams, VaultRow } from '../infrastructure/api/vault'
 import { setPendingAuth } from '../infrastructure/pending-auth'
 import { EnrollPage, MfaPage } from './auth'
-import { VaultDesktop } from './vault'
+import { VaultDesktop, VaultDocumentPage } from './vault'
 
 const PREVIEW_ENROLL: MfaEnrollStart = {
   secret: 'JBSWY3DPEHPK3PXP',
@@ -68,23 +68,33 @@ function previewQueryFn({ queryKey }: QueryFunctionContext): Promise<unknown> {
   return Promise.reject(new Error(`No preview fixture for ${String(domain)}`))
 }
 
+function createVaultPreviewClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        queryFn: previewQueryFn,
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
+        retry: false,
+      },
+    },
+  })
+}
+
 export function VaultBrowsePreviewPage() {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            queryFn: previewQueryFn,
-            staleTime: Infinity,
-            refetchOnWindowFocus: false,
-            retry: false,
-          },
-        },
-      }),
-  )
+  const [client] = useState(createVaultPreviewClient)
   return (
     <QueryClientProvider client={client}>
-      <VaultDesktop operatorName="Demo Officer" clearance={3} />
+      <VaultDesktop operatorName="Demo Officer" clearance={3} documentPathPrefix="/__vault/doc" />
+    </QueryClientProvider>
+  )
+}
+
+export function VaultDocumentPreviewPage() {
+  const [client] = useState(createVaultPreviewClient)
+  return (
+    <QueryClientProvider client={client}>
+      <VaultDocumentPage />
     </QueryClientProvider>
   )
 }
