@@ -18,7 +18,7 @@ The officer experience, the heart of the product. Browse everything readable, op
   - [x] Chrome cleanup + routing: drop fake dropdown and trash icon, static clearance label, `/vault/:id` placeholder, `RequireRole` + `ROUTE_CAPABILITIES` entry (AC-7, AC-9, AC-10)
 - [ ] Verify it: `/check verify vault browse`
 - [ ] Test it: `/test vault browse`
-- [ ] Review it (fresh model): `/check review vault browse`
+- [x] Review it (fresh model): `/check review vault browse`
 - [ ] Document it: `/document vault browse`
 
 ### 8. Document detail & actions · needs a decision
