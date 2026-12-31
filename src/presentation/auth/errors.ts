@@ -19,13 +19,12 @@ export function authFailure(error: unknown, unauthorizedMessage: string): AuthFa
   }
   if (error.status === 429) {
     if (error.reason === 'locked') {
-      const seconds =
-        error.retryAfterSeconds !== undefined && error.retryAfterSeconds > 0
-          ? error.retryAfterSeconds
-          : 0
+      if (error.retryAfterSeconds === undefined || error.retryAfterSeconds <= 0) {
+        return { message: strings['auth.locked'], ...NO_DEADLINES }
+      }
       return {
         message: strings['auth.locked'],
-        lockDeadline: error.receivedAt + seconds * 1000,
+        lockDeadline: error.receivedAt + error.retryAfterSeconds * 1000,
         backoffDeadline: null,
       }
     }

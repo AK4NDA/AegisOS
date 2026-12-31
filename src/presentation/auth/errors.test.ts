@@ -29,7 +29,7 @@ describe('authFailure', () => {
     expect(failure.backoffDeadline).toBeNull()
   })
 
-  it('clamps a missing, zero, or negative retry hint to a zero deadline', () => {
+  it('shows a locked failure without a deadline when the retry hint is missing or invalid', () => {
     for (const detail of [
       { reason: 'locked' },
       { reason: 'locked', retry_after_seconds: 0 },
@@ -37,7 +37,9 @@ describe('authFailure', () => {
     ]) {
       const error = new ApiError(429, detail)
       const failure = authFailure(error, UNAUTHORIZED)
-      expect(failure.lockDeadline).toBe(error.receivedAt)
+      expect(failure.message).toBe(strings['auth.locked'])
+      expect(failure.lockDeadline).toBeNull()
+      expect(failure.backoffDeadline).toBeNull()
     }
   })
 
