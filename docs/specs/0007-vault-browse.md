@@ -1,7 +1,7 @@
 # 0007. Wire Vault browse to the readable documents API
 
 **Date**: 2026-12-31
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
