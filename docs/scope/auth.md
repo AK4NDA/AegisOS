@@ -33,7 +33,7 @@ The hard gate for unenrolled users: client side QR from `otpauth_uri`, copyable 
   - [x] Sign out control in the `EnrollPage` header wired to `useSignOut`
   - [x] Confirm 401 now shows the invalid code message; throttles and double submit verified
   - [x] Tests: client side QR, secret hygiene, start retry freshness, sign out teardown, double submit (142 total green)
-- [ ] Verify it: `/check verify mfa enrollment gate`
+- [x] Verify it: `/check verify mfa enrollment gate` — live pass on AC-1 to AC-4, AC-6, AC-7, AC-9; AC-5 plain-429/403, AC-8 retry, AC-11 a11y locked by unit tests only
 - [x] Test it: `/test mfa enrollment gate`
 - [x] Review it (fresh model): `/check review mfa enrollment gate` — same-model degraded review, approve with nits, findings in `docs/reviews/2026-12-30-mfa-enrollment-gate.md`
 - [x] Document it: `/document mfa enrollment gate` — changelog entry under Unreleased (CHANGELOG.md is gitignored, local only)
