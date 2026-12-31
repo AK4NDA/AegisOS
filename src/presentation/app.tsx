@@ -9,7 +9,7 @@ import { clearSessionState } from './session'
 import { EnrollPage, LoginPage, MfaPage } from '../routes/auth'
 import { EnrollPreviewPage, MfaPreviewPage } from '../routes/previews'
 import { AppShell, PlaceholderPage } from '../routes/shell'
-import { VaultDesktop, VaultDesktopSession } from '../routes/vault'
+import { VaultDesktop, VaultDesktopSession, VaultDocumentPage } from '../routes/vault'
 
 const Gallery = lazy(() => import('../routes/gallery').then((m) => ({ default: m.Gallery })))
 
@@ -58,9 +58,9 @@ export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
     {
       path: '/vault',
       element: (
-        <RequireAuth>
+        <RequireRole>
           <VaultDesktopSession />
-        </RequireAuth>
+        </RequireRole>
       ),
     },
     {
@@ -71,6 +71,14 @@ export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
         </RequireAuth>
       ),
       children: [
+        {
+          path: 'vault/:id',
+          element: (
+            <RequireRole>
+              <VaultDocumentPage />
+            </RequireRole>
+          ),
+        },
         {
           path: '*',
           element: (

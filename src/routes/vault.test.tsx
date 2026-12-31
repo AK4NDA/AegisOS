@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../infrastructure/query-client'
-import { VaultDesktop } from './vault'
+import type { VaultRow } from '../infrastructure/api/vault'
+import { VaultDesktop, VaultDocumentPage } from './vault'
+
+const BASE = 'http://localhost:3000'
+const server = setupServer()
 
 class ResizeObserverStub {
   observe() {}
@@ -19,24 +26,87 @@ proto.setPointerCapture ??= () => {}
 proto.releasePointerCapture ??= () => {}
 proto.scrollIntoView ??= () => {}
 
-function renderVault() {
+function vaultRow(overrides: Partial<VaultRow> = {}): VaultRow {
+  return {
+    id: 'v1',
+    title: 'Quarterly_Brief.pdf',
+    description: 'Quarterly briefing notes',
+    owner_id: 'u2',
+    owner_username: 'asmith',
+    classification: 3,
+    is_owner: false,
+    access: 'clearance',
+    folder_id: null,
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-20T14:35:42Z',
+    ...overrides,
+  }
+}
+
+let vaultCalls = 0
+let folderCalls = 0
+
+function useVaultHandlers(
+  documents: VaultRow[] = [],
+  total = documents.length,
+  folders: { id: string; name: string }[] = [],
+) {
+  vaultCalls = 0
+  folderCalls = 0
+  server.use(
+    http.get(`${BASE}/v1/vault`, ({ request }) => {
+      vaultCalls += 1
+      const url = new URL(request.url)
+      const limit = Number(url.searchParams.get('limit') ?? 50)
+      const offset = Number(url.searchParams.get('offset') ?? 0)
+      const classification = url.searchParams.get('classification')
+      const owner = url.searchParams.get('owner')
+      const filtered = documents.filter((d) => {
+        if (classification && d.classification !== Number(classification)) return false
+        if (owner && d.owner_username.toLowerCase() !== owner.toLowerCase()) return false
+        return true
+      })
+      return HttpResponse.json({
+        documents: filtered.slice(offset, offset + limit),
+        total: classification || owner ? filtered.length : total,
+        limit,
+        offset,
+      })
+    }),
+    http.get(`${BASE}/v1/folders`, () => {
+      folderCalls += 1
+      return HttpResponse.json({ folders })
+    }),
+  )
+}
+
+function renderVault(entry = '/vault?view=my', ui?: React.ReactElement) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <VaultDesktop />
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/vault" element={ui ?? <VaultDesktop />} />
+          <Route path="/vault/:id" element={<VaultDocumentPage />} />
+        </Routes>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
-async function openTrash(user_: ReturnType<typeof userEvent.setup>) {
-  const { container } = renderVault()
-  const icon = container.querySelector('[data-desktop-icon="trash"]') as HTMLElement
-  await user_.click(icon)
-  return container
-}
+beforeAll(() => {
+  vi.stubEnv('VITE_API_BASE_URL', `${BASE}/v1`)
+  server.listen({ onUnhandledFrame: 'error' })
+})
+afterEach(() => {
+  cleanup()
+  server.resetHandlers()
+})
+afterAll(() => {
+  server.close()
+  vi.unstubAllEnvs()
+})
 
-afterEach(cleanup)
-
-describe('VaultDesktop', () => {
+describe('VaultDesktop mock views', () => {
   it('renders the taskbar, explorer window, and dock', () => {
     renderVault()
     expect(screen.getByText('AegisOS')).toBeTruthy()
@@ -45,9 +115,11 @@ describe('VaultDesktop', () => {
     expect(screen.getByText('AUDIT: ON · 2026-12-19 17:51 UTC')).toBeTruthy()
   })
 
-  it('lists owned documents and shows the inspector', () => {
+  it('lists owned documents and shows the inspector', async () => {
+    const user_ = userEvent.setup()
     renderVault()
     expect(screen.getAllByText('My Documents').length).toBeGreaterThan(0)
+    await user_.click(screen.getAllByText('Border_Checkpoint_Memo.txt')[0] as HTMLElement)
     expect(screen.getAllByText('Border_Checkpoint_Memo.txt').length).toBeGreaterThan(0)
     expect(screen.getByText('Document Metadata')).toBeTruthy()
   })
@@ -60,18 +132,22 @@ describe('VaultDesktop', () => {
     expect(screen.queryByText('Border_Checkpoint_Memo.txt')).toBeNull()
   })
 
-  it('hides documents above the selected clearance level', async () => {
-    const user_ = userEvent.setup()
-    renderVault()
-    await user_.selectOptions(screen.getByRole('combobox'), 'LVL 2 · RESTRICTED')
+  it('hides documents above the session clearance level', () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/vault?view=my']}>
+          <VaultDesktop clearance={2} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
     expect(screen.getAllByText('Border_Checkpoint_Memo.txt').length).toBeGreaterThan(0)
     expect(screen.queryByText('Field_Relay_Notes_Q4.txt')).toBeNull()
     expect(screen.queryByText('Asset_Vetting_Dossier.docx')).toBeNull()
+    expect(screen.getByText(/CLEARANCE: LVL 2 · RESTRICTED/)).toBeTruthy()
   })
 
-  it('opens the trash view from the desktop icon and gates it by clearance', async () => {
-    const user_ = userEvent.setup()
-    await openTrash(user_)
+  it('shows the trash view from the URL and gates it by clearance', () => {
+    renderVault('/vault?view=trash')
     expect(screen.getAllByText('Draft_Wiretap_Log_04.pdf').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Vendor_NDA_Old.pdf').length).toBeGreaterThan(0)
     expect(screen.queryByText('Nightwatch_Annex_Draft.pdf')).toBeNull()
@@ -80,12 +156,21 @@ describe('VaultDesktop', () => {
     ).toBeGreaterThanOrEqual(2)
   })
 
+  it('issues no vault API calls in mock views', () => {
+    useVaultHandlers()
+    renderVault('/vault?view=my')
+    expect(vaultCalls).toBe(0)
+    expect(folderCalls).toBe(0)
+  })
+
   it('offers a sign out control when the session provides one', async () => {
     const user_ = userEvent.setup()
     const onSignOut = vi.fn()
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <VaultDesktop onSignOut={onSignOut} />
+        <MemoryRouter initialEntries={['/vault?view=my']}>
+          <VaultDesktop onSignOut={onSignOut} />
+        </MemoryRouter>
       </QueryClientProvider>,
     )
     await user_.click(screen.getByRole('button', { name: 'Log out' }))
@@ -94,7 +179,7 @@ describe('VaultDesktop', () => {
 
   it('purges a trashed document after confirmation', async () => {
     const user_ = userEvent.setup()
-    await openTrash(user_)
+    renderVault('/vault?view=trash')
     await user_.click(
       screen.getAllByRole('button', { name: 'Purge Permanently' })[0] as HTMLElement,
     )
@@ -105,5 +190,170 @@ describe('VaultDesktop', () => {
 
     expect(screen.queryByText('Draft_Wiretap_Log_04.pdf')).toBeNull()
     expect(screen.getAllByText('Vendor_NDA_Old.pdf').length).toBeGreaterThan(0)
+  })
+})
+
+describe('VaultDesktop browse view', () => {
+  it('is the default view and lists rows from GET /v1/vault', async () => {
+    useVaultHandlers(
+      [
+        vaultRow({ id: 'v1', title: 'Quarterly_Brief.pdf' }),
+        vaultRow({
+          id: 'v2',
+          title: 'Shared_Memo.pdf',
+          owner_username: 'bsmith',
+          access: 'shared',
+          is_owner: false,
+        }),
+      ],
+      2,
+      [{ id: 'f1', name: 'Ops' }],
+    )
+    renderVault('/vault')
+    expect(await screen.findByText('Quarterly_Brief.pdf')).toBeTruthy()
+    expect(screen.getByText('Shared_Memo.pdf')).toBeTruthy()
+    expect(screen.getAllByText('CONFIDENTIAL').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Clearance').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Shared').length).toBeGreaterThan(0)
+    expect(screen.getByText(/Showing 1–2 of 2/)).toBeTruthy()
+    expect(vaultCalls).toBeGreaterThan(0)
+  })
+
+  it('joins folder names and shows Unfiled for missing folders', async () => {
+    useVaultHandlers(
+      [
+        vaultRow({ id: 'v1', folder_id: 'f1' }),
+        vaultRow({ id: 'v2', title: 'Loose.pdf', folder_id: 'gone' }),
+        vaultRow({ id: 'v3', title: 'Root.pdf', folder_id: null }),
+      ],
+      3,
+      [{ id: 'f1', name: 'Ops' }],
+    )
+    renderVault('/vault')
+    expect(await screen.findByText('Quarterly_Brief.pdf')).toBeTruthy()
+    expect(screen.getAllByText(/Ops/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Unfiled/).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('shows You for own documents', async () => {
+    useVaultHandlers([vaultRow({ is_owner: true, access: 'own', owner_username: 'me' })], 1)
+    renderVault('/vault')
+    expect(await screen.findByText('Quarterly_Brief.pdf')).toBeTruthy()
+    expect(screen.getByText(/You · Unfiled/)).toBeTruthy()
+    expect(screen.getAllByText('Own').length).toBeGreaterThan(0)
+  })
+
+  it('sends classification and owner filters to the API and reflects them in the URL', async () => {
+    const user_ = userEvent.setup()
+    useVaultHandlers([vaultRow()], 1)
+    renderVault('/vault')
+    await screen.findByText('Quarterly_Brief.pdf')
+
+    await user_.selectOptions(screen.getByRole('combobox', { name: /classification/i }), '3')
+    await waitFor(() => expect(vaultCalls).toBeGreaterThan(1))
+
+    const ownerInput = screen.getByPlaceholderText('exact username')
+    await user_.type(ownerInput, 'asmith')
+    await waitFor(() => expect(vaultCalls).toBeGreaterThan(2), { timeout: 2000 })
+  })
+
+  it('renders an empty state with clear filters when nothing matches', async () => {
+    const user_ = userEvent.setup()
+    useVaultHandlers([], 0)
+    renderVault('/vault?classification=5&owner=nobody')
+    expect(await screen.findByText('No documents match.')).toBeTruthy()
+    await user_.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() =>
+      expect(screen.getByText('Your vault is empty. Upload your first document.')).toBeTruthy(),
+    )
+  })
+
+  it('shows the empty vault message when the readable set is empty', async () => {
+    useVaultHandlers([], 0)
+    renderVault('/vault')
+    expect(await screen.findByText('Your vault is empty. Upload your first document.')).toBeTruthy()
+    expect(screen.getByText('Showing 0–0 of 0')).toBeTruthy()
+  })
+
+  it('shows an error banner with retry when the vault call fails', async () => {
+    const user_ = userEvent.setup()
+    let fail = true
+    server.use(
+      http.get(`${BASE}/v1/vault`, () => {
+        if (fail) return HttpResponse.json({ detail: 'boom' }, { status: 500 })
+        return HttpResponse.json({ documents: [vaultRow()], total: 1, limit: 50, offset: 0 })
+      }),
+      http.get(`${BASE}/v1/folders`, () => HttpResponse.json({ folders: [] })),
+    )
+    renderVault('/vault')
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    fail = false
+    await user_.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Quarterly_Brief.pdf')).toBeTruthy()
+  })
+
+  it('still renders rows with Unfiled when the folders call fails', async () => {
+    server.use(
+      http.get(`${BASE}/v1/vault`, () =>
+        HttpResponse.json({
+          documents: [vaultRow({ folder_id: 'f1' })],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        }),
+      ),
+      http.get(`${BASE}/v1/folders`, () => HttpResponse.json({ detail: 'nope' }, { status: 500 })),
+    )
+    renderVault('/vault')
+    expect(await screen.findByText('Quarterly_Brief.pdf')).toBeTruthy()
+    expect(screen.getAllByText(/Unfiled/).length).toBeGreaterThan(0)
+  })
+
+  it('pages with prev and next and reflects page in results', async () => {
+    const user_ = userEvent.setup()
+    const docs = Array.from({ length: 60 }, (_, i) =>
+      vaultRow({ id: `v${i}`, title: `Doc_${String(i).padStart(2, '0')}.pdf` }),
+    )
+    useVaultHandlers(docs, 60)
+    renderVault('/vault?size=25')
+    expect(await screen.findByText('Doc_00.pdf')).toBeTruthy()
+    expect(screen.getByText('Showing 1–25 of 60')).toBeTruthy()
+
+    await user_.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Doc_25.pdf')).toBeTruthy()
+    expect(screen.getByText('Showing 26–50 of 60')).toBeTruthy()
+
+    await user_.click(screen.getByRole('button', { name: 'Prev' }))
+    expect(await screen.findByText('Doc_00.pdf')).toBeTruthy()
+  })
+
+  it('opens the document detail page from the inspector', async () => {
+    const user_ = userEvent.setup()
+    useVaultHandlers([vaultRow({ id: 'v1', title: 'Quarterly_Brief.pdf' })], 1)
+    renderVault('/vault')
+    await user_.click(await screen.findByText('Quarterly_Brief.pdf'))
+    await user_.click(await screen.findByRole('button', { name: 'Open' }))
+    expect(await screen.findByRole('heading', { name: 'Quarterly_Brief.pdf' })).toBeTruthy()
+    expect(screen.getByText('CONFIDENTIAL')).toBeTruthy()
+  })
+
+  it('filters the loaded page by title through the taskbar search', async () => {
+    const user_ = userEvent.setup()
+    useVaultHandlers(
+      [vaultRow({ id: 'v1', title: 'Alpha.pdf' }), vaultRow({ id: 'v2', title: 'Beta.pdf' })],
+      2,
+    )
+    renderVault('/vault')
+    expect(await screen.findByText('Alpha.pdf')).toBeTruthy()
+    await user_.type(screen.getByPlaceholderText(/search dossiers/i), 'beta')
+    expect(screen.queryByText('Alpha.pdf')).toBeNull()
+    expect(screen.getByText('Beta.pdf')).toBeTruthy()
+  })
+})
+
+describe('VaultDocumentPage', () => {
+  it('renders the not found state without row state', () => {
+    renderVault('/vault/missing')
+    expect(screen.getByText('Document not found')).toBeTruthy()
   })
 })

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, PointerEvent, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   BadgeCheck,
   Boxes,
@@ -32,6 +34,21 @@ import { useSession, useSignOut } from '../presentation/session'
 import { ThemeToggle } from '../presentation/theme'
 import { strings } from '../strings'
 import { cn } from '../lib/utils'
+import { classificationFor, type ClassificationLevel } from '../lib/classification'
+import { listFolders, vaultBrowse, type VaultRow } from '../infrastructure/api/vault'
+import { queryKeys } from '../infrastructure/query-client'
+import { ErrorBanner } from '../components/ui/error-banner'
+import { Skeleton } from '../components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../components/ui/tooltip'
+import {
+  accessLabel,
+  formatVaultTimestamp,
+  parseVaultBrowseState,
+  serializeVaultBrowseState,
+  VAULT_PAGE_SIZES,
+  type VaultBrowseState,
+  type VaultView,
+} from './vault-browse'
 
 const CURRENT_USER = 'M. Vance'
 
@@ -63,11 +80,6 @@ const LEVELS: Record<number, LevelMeta> = {
   },
 }
 
-const LEVEL_OPTIONS = [1, 2, 3, 4, 5].map((level) => ({
-  value: level,
-  label: `LVL ${level} · ${LEVELS[level].name}`,
-}))
-
 interface VaultDocument {
   id: string
   name: string
@@ -96,12 +108,12 @@ interface TrashItem {
   body: string
 }
 
-type ViewId = 'my' | 'shared' | 'browse' | 'trash'
 type WindowState = 'popup' | 'maximized' | 'minimized' | 'closed'
 type ModalKind = 'create' | 'upload' | 'purge' | null
+type ExplorerView = Exclude<VaultView, 'trash'>
 
 interface ViewDef {
-  id: Exclude<ViewId, 'trash'>
+  id: ExplorerView
   name: string
   icon: LucideIcon
   badge: string
@@ -127,7 +139,7 @@ const VIEWS: ViewDef[] = [
     id: 'browse',
     name: 'Vault Browse',
     icon: Boxes,
-    badge: 'UNION · PENDING BACKEND',
+    badge: 'GET /v1/vault',
     breadcrumb: '/Vault/Browse_All',
   },
 ]
@@ -479,6 +491,7 @@ export function VaultDesktopSession() {
   return (
     <VaultDesktop
       operatorName={session.profile?.display_name ?? CURRENT_USER}
+      clearance={session.profile?.clearance ?? 1}
       onSignOut={() => void signOut()}
     />
   )
@@ -486,17 +499,21 @@ export function VaultDesktopSession() {
 
 export function VaultDesktop({
   operatorName = CURRENT_USER,
+  clearance = 4,
   onSignOut,
 }: {
   operatorName?: string
+  clearance?: number
   onSignOut?: () => void
 }) {
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const browseState = parseVaultBrowseState(searchParams)
+  const view = browseState.view
   const [search, setSearch] = useState('')
-  const [clearance, setClearance] = useState(4)
-  const [view, setView] = useState<ViewId>('my')
   const [docs, setDocs] = useState<VaultDocument[]>(SEED_DOCS)
   const [trash, setTrash] = useState<TrashItem[]>(SEED_TRASH)
-  const [selectedId, setSelectedId] = useState<string | null>('d1')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [windowState, setWindowState] = useState<WindowState>('popup')
   const [lastOpenMode, setLastOpenMode] = useState<WindowState>('popup')
   const [popupPos, setPopupPos] = useState<Point>({ x: 224, y: 16 })
@@ -539,6 +556,35 @@ export function VaultDesktop({
   )
 
   const query = search.trim().toLowerCase()
+  const isBrowseView = view === 'browse'
+  const browseOffset = (browseState.page - 1) * browseState.size
+  const browseParams = {
+    classification: browseState.classification ?? undefined,
+    owner: browseState.owner || undefined,
+    limit: browseState.size,
+    offset: browseOffset,
+  }
+  const vaultQuery = useQuery({
+    queryKey: queryKeys.vaultBrowse(browseParams),
+    queryFn: () => vaultBrowse(browseParams),
+    enabled: isBrowseView,
+  })
+  const foldersQuery = useQuery({
+    queryKey: queryKeys.folders,
+    queryFn: listFolders,
+    enabled: isBrowseView,
+  })
+
+  const folderNames = useMemo(
+    () => new Map((foldersQuery.data?.folders ?? []).map((f) => [f.id, f.name])),
+    [foldersQuery.data],
+  )
+
+  const browseRows = useMemo(() => {
+    const rows = vaultQuery.data?.documents ?? []
+    if (!query) return rows
+    return rows.filter((row) => row.title.toLowerCase().includes(query))
+  }, [vaultQuery.data, query])
 
   const visibleDocs = useMemo(
     () =>
@@ -547,7 +593,7 @@ export function VaultDesktop({
         if (query && !d.name.toLowerCase().includes(query)) return false
         if (view === 'my') return d.owner === CURRENT_USER
         if (view === 'shared') return d.sharedWithMe
-        return d.owner === CURRENT_USER || d.sharedWithMe
+        return true
       }),
     [docs, clearance, query, view],
   )
@@ -561,21 +607,49 @@ export function VaultDesktop({
   const inTrashView = view === 'trash'
   const activeList = inTrashView ? visibleTrash : visibleDocs
   const activeItem = activeList.find((item) => item.id === selectedId) ?? null
+  const selectedBrowseRow =
+    isBrowseView && selectedId ? (browseRows.find((row) => row.id === selectedId) ?? null) : null
 
-  const selectView = (next: ViewId) => {
-    setView(next)
-    setWindowState((state) => (state === 'closed' || state === 'minimized' ? lastOpenMode : state))
-    const list = next === 'trash' ? visibleTrash : visibleDocsFor(next)
-    setSelectedId(list.length ? list[0].id : null)
+  const browseStateKey = `${view}|${browseState.classification}|${browseState.owner}|${browseState.page}|${browseState.size}`
+  const [prevBrowseKey, setPrevBrowseKey] = useState(browseStateKey)
+  if (prevBrowseKey !== browseStateKey) {
+    setPrevBrowseKey(browseStateKey)
+    setSelectedId(null)
   }
 
-  const visibleDocsFor = (viewId: Exclude<ViewId, 'trash'>) =>
+  const updateBrowseParams = useCallback(
+    (patch: Partial<VaultBrowseState>) => {
+      setSearchParams((prev) =>
+        serializeVaultBrowseState({ ...parseVaultBrowseState(prev), ...patch }),
+      )
+    },
+    [setSearchParams],
+  )
+
+  const [ownerDraft, setOwnerDraft] = useState(browseState.owner)
+  const [prevOwnerParam, setPrevOwnerParam] = useState(browseState.owner)
+  if (prevOwnerParam !== browseState.owner) {
+    setPrevOwnerParam(browseState.owner)
+    setOwnerDraft(browseState.owner)
+  }
+  useEffect(() => {
+    const next = ownerDraft.trim()
+    if (next === browseState.owner) return
+    const timer = setTimeout(() => updateBrowseParams({ owner: next, page: 1 }), 300)
+    return () => clearTimeout(timer)
+  }, [ownerDraft, browseState.owner, updateBrowseParams])
+
+  const selectView = (next: VaultView) => {
+    updateBrowseParams({ view: next, page: 1 })
+    setWindowState((state) => (state === 'closed' || state === 'minimized' ? lastOpenMode : state))
+  }
+
+  const visibleDocsFor = (viewId: 'my' | 'shared') =>
     docs.filter((d) => {
       if (d.level > clearance) return false
       if (query && !d.name.toLowerCase().includes(query)) return false
       if (viewId === 'my') return d.owner === CURRENT_USER
-      if (viewId === 'shared') return d.sharedWithMe
-      return d.owner === CURRENT_USER || d.sharedWithMe
+      return d.sharedWithMe
     })
 
   const selectDoc = (id: string) => {
@@ -624,7 +698,7 @@ export function VaultDesktop({
       },
       ...prev,
     ])
-    const next = visibleDocsFor(view)
+    const next = view === 'my' || view === 'shared' ? visibleDocsFor(view) : []
     setSelectedId(next.length ? next[0].id : null)
   }
 
@@ -685,7 +759,7 @@ export function VaultDesktop({
       redactedSegments: [],
     }
     setDocs((prev) => [newDoc, ...prev])
-    setView('my')
+    updateBrowseParams({ view: 'my', page: 1 })
     setSelectedId(newDoc.id)
     setModal(null)
     setCreateName('')
@@ -709,7 +783,7 @@ export function VaultDesktop({
       redactedSegments: [],
     }
     setDocs((prev) => [newDoc, ...prev])
-    setView('my')
+    updateBrowseParams({ view: 'my', page: 1 })
     setSelectedId(newDoc.id)
     setModal(null)
     setUploadFile(null)
@@ -723,7 +797,6 @@ export function VaultDesktop({
 
   const viewMeta = VIEWS.find((v) => v.id === view)
   const windowVisible = windowState === 'popup' || windowState === 'maximized'
-  const trashCount = visibleTrash.length
 
   const currentLevel = LEVELS[clearance] ?? LEVELS[4]
 
@@ -795,7 +868,66 @@ export function VaultDesktop({
 
   const windowMaximized = windowState === 'maximized'
 
+  const renderBrowseInspector = () => {
+    const row = selectedBrowseRow
+    if (!row) {
+      return (
+        <div className="flex flex-col gap-gutter-sm text-outline">
+          <Info className="h-6 w-6" aria-hidden="true" />
+          <p className="font-body text-body-sm">
+            Select an accessible document to view its metadata and actions.
+          </p>
+        </div>
+      )
+    }
+    const info = classificationFor(row.classification)
+    const folderName = row.folder_id ? (folderNames.get(row.folder_id) ?? 'Unfiled') : 'Unfiled'
+    return (
+      <>
+        <div className="flex flex-col gap-gutter-sm border-b border-outline-variant pb-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <span
+              className={cn(
+                'inline-flex items-center rounded-sm border px-gutter-sm py-0.5 font-mono text-mono-sm',
+                info.classes,
+              )}
+            >
+              {info.label}
+            </span>
+            <span className="font-mono text-mono-sm text-outline">{accessLabel(row.access)}</span>
+          </div>
+          <h2 className="break-words font-headline text-title-lg text-on-surface">{row.title}</h2>
+          {row.description && (
+            <p className="font-body text-body-sm text-on-surface-variant">{row.description}</p>
+          )}
+        </div>
+        <div className="flex flex-col gap-gutter-sm">
+          <span className="font-label text-label-sm uppercase text-outline">Document Metadata</span>
+          <dl className="grid grid-cols-[100px_1fr] gap-x-gutter-sm gap-y-1.5 font-mono text-mono-sm">
+            <dt className="text-outline">OWNER</dt>
+            <dd className="truncate text-on-surface">
+              {row.is_owner ? 'You' : row.owner_username}
+            </dd>
+            <dt className="text-outline">ACCESS</dt>
+            <dd className="truncate text-on-surface">{accessLabel(row.access)}</dd>
+            <dt className="text-outline">FOLDER</dt>
+            <dd className="truncate text-on-surface">{folderName}</dd>
+            <dt className="text-outline">CREATED</dt>
+            <dd className="tabular-nums text-on-surface">{formatVaultTimestamp(row.created_at)}</dd>
+            <dt className="text-outline">UPDATED</dt>
+            <dd className="tabular-nums text-on-surface">{formatVaultTimestamp(row.updated_at)}</dd>
+          </dl>
+          <p className="mt-gutter-xs font-body text-body-sm text-outline">
+            Access and download attempts are recorded in the global system audit log (Admin/Auditor
+            only).
+          </p>
+        </div>
+      </>
+    )
+  }
+
   const renderInspector = () => {
+    if (isBrowseView) return renderBrowseInspector()
     if (!activeItem) {
       return (
         <div className="flex flex-col gap-gutter-sm text-outline">
@@ -845,6 +977,20 @@ export function VaultDesktop({
   }
 
   const renderInspectorFooter = () => {
+    if (isBrowseView) {
+      const row = selectedBrowseRow
+      if (!row) return null
+      return (
+        <button
+          type="button"
+          onClick={() => navigate(`/vault/${row.id}`, { state: { doc: row } })}
+          className="inline-flex w-full items-center justify-center gap-gutter-xs rounded-sm border border-primary/50 bg-primary-container px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary-container hover:bg-primary hover:text-on-primary"
+        >
+          <FolderOpen className="h-4 w-4" aria-hidden="true" />
+          <span>Open</span>
+        </button>
+      )
+    }
     if (!activeItem) return null
     if (inTrashView) {
       const item = activeItem as TrashItem
@@ -915,616 +1061,864 @@ export function VaultDesktop({
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-surface font-body text-on-surface">
-      {/* Top OS Taskbar */}
-      <header className="z-20 flex h-12 shrink-0 items-center justify-between gap-gutter-lg border-b border-outline-variant bg-surface-container-lowest/85 px-gutter-lg backdrop-blur-md">
-        <div className="flex min-w-0 items-center gap-gutter-md">
-          <div className="flex items-center gap-gutter-sm">
-            <ShieldLock className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span className="font-headline text-title-md text-on-surface">AegisOS</span>
-          </div>
-          <span className="text-outline-variant">/</span>
-          <span className="truncate font-mono text-mono-sm text-on-surface-variant">
-            /Root/03_Counterintelligence
-          </span>
-        </div>
-
-        <div className="w-80">
-          <div className="relative flex items-center">
-            <Search
-              className="pointer-events-none absolute left-gutter-md h-4 w-4 text-outline"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search dossiers, case IDs, hashes..."
-              className="w-full rounded-sm border border-outline-variant bg-surface-container py-gutter-xs pl-9 pr-gutter-md font-body text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-gutter-md">
-          <ThemeToggle />
-          {onSignOut && (
-            <button
-              type="button"
-              onClick={onSignOut}
-              aria-label={strings['shell.logout']}
-              title={strings['shell.logout']}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-          <label className="flex items-center gap-gutter-sm">
-            <span className="font-mono text-mono-sm text-outline">VIEWING AS CLEARANCE:</span>
-            <select
-              value={clearance}
-              onChange={(e) => setClearance(Number(e.target.value))}
-              className="rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {LEVEL_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="flex items-center gap-gutter-sm rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs">
-            <span className="inline-block h-2 w-2 rounded-full bg-success" aria-hidden="true" />
-            <span className="font-mono text-mono-sm text-on-surface">
-              {operatorName} · FBI-4092
+    <TooltipProvider delayDuration={200}>
+      <div className="flex h-screen flex-col overflow-hidden bg-surface font-body text-on-surface">
+        {/* Top OS Taskbar */}
+        <header className="z-20 flex h-12 shrink-0 items-center justify-between gap-gutter-lg border-b border-outline-variant bg-surface-container-lowest/85 px-gutter-lg backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-gutter-md">
+            <div className="flex items-center gap-gutter-sm">
+              <ShieldLock className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span className="font-headline text-title-md text-on-surface">AegisOS</span>
+            </div>
+            <span className="text-outline-variant">/</span>
+            <span className="truncate font-mono text-mono-sm text-on-surface-variant">
+              /Root/03_Counterintelligence
             </span>
           </div>
-        </div>
-      </header>
 
-      {/* OS Desktop Canvas */}
-      <div
-        ref={desktopRef}
-        className="glow-desktop relative min-h-0 flex-1 overflow-hidden bg-surface-container-lowest"
-      >
-        {/* Draggable Desktop Icons Layer */}
-        <div className="pointer-events-none absolute inset-0 z-10" aria-label="Desktop icons">
-          {VIEWS.map((v) => {
-            const isActive = view === v.id && !inTrashView
-            return (
-              <DesktopIconButton
-                key={v.id}
-                id={v.id}
-                icon={v.icon}
-                label={v.name}
-                position={iconPos(v.id)}
-                active={isActive}
-                onSelect={() => selectView(v.id)}
-                onDragStart={startIconDrag}
-                onDragMove={moveIconDrag}
-                onDragEnd={endIconDrag}
+          <div className="w-80">
+            <div className="relative flex items-center">
+              <Search
+                className="pointer-events-none absolute left-gutter-md h-4 w-4 text-outline"
+                aria-hidden="true"
               />
-            )
-          })}
-
-          <DesktopIconButton
-            id="classification"
-            icon={BadgeCheck}
-            label="Classification"
-            position={iconPos('classification')}
-            onSelect={() => selectView('browse')}
-            onDragStart={startIconDrag}
-            onDragMove={moveIconDrag}
-            onDragEnd={endIconDrag}
-          />
-          <DesktopIconButton
-            id="upload"
-            icon={FileUp}
-            label="Upload"
-            position={iconPos('upload')}
-            onSelect={() => setModal('upload')}
-            onDragStart={startIconDrag}
-            onDragMove={moveIconDrag}
-            onDragEnd={endIconDrag}
-          />
-          <DesktopIconButton
-            id="trash"
-            icon={Trash}
-            label="Trash Bin"
-            position={iconPos('trash')}
-            active={inTrashView}
-            badge={trashCount}
-            iconClassName="text-tertiary"
-            onSelect={() => selectView('trash')}
-            onDragStart={startIconDrag}
-            onDragMove={moveIconDrag}
-            onDragEnd={endIconDrag}
-          />
-          <DesktopIconButton
-            id="account"
-            icon={ContactRound}
-            label="My Account"
-            position={iconPos('account')}
-            onSelect={() => undefined}
-            onDragStart={startIconDrag}
-            onDragMove={moveIconDrag}
-            onDragEnd={endIconDrag}
-          />
-        </div>
-
-        {/* Desktop Empty State */}
-        {!windowVisible && (
-          <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center p-gutter-lg">
-            <div className="pointer-events-auto flex max-w-sm flex-col items-center justify-center gap-gutter-sm rounded-sm border border-dashed border-outline-variant/60 bg-surface-container/30 p-gutter-xl text-center">
-              <Monitor className="h-9 w-9 text-primary/60" aria-hidden="true" />
-              <h2 className="font-headline text-title-md text-on-surface">
-                AegisOS Workspace Ready
-              </h2>
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Drag any desktop folder or click it to pop up an Explorer window.
-              </p>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search dossiers, case IDs, hashes..."
+                className="w-full rounded-sm border border-outline-variant bg-surface-container py-gutter-xs pl-9 pr-gutter-md font-body text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+              />
             </div>
           </div>
-        )}
 
-        {/* Pop-up OS Explorer Window */}
-        {windowVisible && (
-          <section
-            aria-label="File Explorer Window"
-            className={cn(
-              'absolute z-30 flex min-w-0 flex-col overflow-hidden rounded-sm bg-surface-container/90 backdrop-blur-md',
-              windowMaximized ? 'border border-outline-variant' : 'border border-primary/40',
-            )}
-            style={windowStyle}
-          >
-            {/* OS Window Title Bar (Drag Handle) */}
-            <div
-              onPointerDown={startWindowDrag}
-              onPointerMove={moveWindowDrag}
-              onPointerUp={endWindowDrag}
-              onPointerCancel={endWindowDrag}
-              className="flex h-10 shrink-0 cursor-grab touch-none select-none items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface-container-low px-gutter-md active:cursor-grabbing"
-            >
-              <div className="flex min-w-0 items-center gap-gutter-sm">
-                {(() => {
-                  const TitleIcon = inTrashView ? Trash : (viewMeta?.icon ?? FolderOpen)
-                  return (
-                    <TitleIcon
-                      className={cn('h-4 w-4', inTrashView ? 'text-tertiary' : 'text-primary')}
-                      aria-hidden="true"
-                    />
-                  )
-                })()}
-                <h1 className="truncate font-headline text-title-md text-on-surface">
-                  {inTrashView ? 'Trash Bin' : (viewMeta?.name ?? 'My Documents')}
-                </h1>
-                <div>
-                  {inTrashView ? (
-                    <span className="font-mono text-mono-sm text-outline">
-                      SOFT-DELETE · RETENTION
-                    </span>
-                  ) : (
-                    viewMeta && (
-                      <span className="rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-0.5 font-mono text-mono-sm text-outline">
-                        {viewMeta.badge}
-                      </span>
-                    )
-                  )}
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={minimizeWindow}
-                  title="Minimize window"
-                  aria-label="Minimize window"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
-                >
-                  <Minus className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleMaximizeWindow}
-                  title={windowMaximized ? 'Restore window size' : 'Maximize window'}
-                  aria-label={windowMaximized ? 'Restore window size' : 'Maximize window'}
-                >
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface">
-                    {windowMaximized ? (
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Square className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={closeWindow}
-                  title="Close window"
-                  aria-label="Close window"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-outline transition-colors hover:bg-surface-container-high hover:text-tertiary"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {/* Window Action Toolbar */}
-            <div className="flex shrink-0 items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface px-gutter-lg py-gutter-md">
-              <span className="font-mono text-mono-sm text-on-surface-variant">
-                AES-256 ENCRYPTED VOLUME · 42.8 GB / 100 GB
-              </span>
-
-              {!inTrashView && (
-                <div className="flex shrink-0 items-center gap-gutter-sm">
-                  <button
-                    type="button"
-                    onClick={() => setModal('create')}
-                    className="inline-flex items-center justify-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-high px-gutter-md py-gutter-sm text-on-surface transition-colors duration-100 hover:bg-surface-container-highest"
-                  >
-                    <NotebookPen className="h-4 w-4" aria-hidden="true" />
-                    <span className="font-label text-label-lg">Create Document</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModal('upload')}
-                    className="inline-flex items-center justify-center gap-gutter-xs rounded-sm border border-primary/50 bg-primary-container px-gutter-md py-gutter-sm text-on-primary-container transition-colors duration-100 hover:bg-primary hover:text-on-primary"
-                  >
-                    <FileUp className="h-4 w-4" aria-hidden="true" />
-                    <span className="font-label text-label-lg">Upload Document</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Window Split Body: Files + Inspector */}
-            <div className="grid min-h-0 flex-1 grid-cols-[1fr_340px]">
-              {/* Center Pane: Document List */}
-              <main className="flex min-w-0 flex-col gap-gutter-lg overflow-y-auto bg-surface p-gutter-lg">
-                <div className="flex flex-col gap-gutter-xs">
-                  {activeList.length === 0 && (
-                    <p className="text-body-md text-outline">
-                      {inTrashView
-                        ? 'Trash Bin is empty for your clearance level.'
-                        : 'No accessible documents in this view.'}
-                    </p>
-                  )}
-                  {inTrashView
-                    ? activeList.map((t) => {
-                        const item = t as TrashItem
-                        const selected = selectedId === item.id
-                        return (
-                          <div
-                            key={item.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => selectDoc(item.id)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault()
-                                selectDoc(item.id)
-                              }
-                            }}
-                            className={cn(
-                              'flex cursor-pointer items-center justify-between gap-gutter-md rounded-sm border px-gutter-md py-gutter-sm',
-                              selected
-                                ? 'border-tertiary bg-surface-container-high'
-                                : 'border-outline-variant bg-surface-container hover:border-tertiary',
-                            )}
-                          >
-                            <div className="flex min-w-0 items-center gap-gutter-md">
-                              <FileText
-                                className="h-5 w-5 shrink-0 text-tertiary"
-                                aria-hidden="true"
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-gutter-sm">
-                                  <h3 className="truncate font-title text-title-md text-on-surface">
-                                    {item.name}
-                                  </h3>
-                                  <LevelBadge level={item.level} />
-                                </div>
-                                <p className="font-mono text-mono-sm text-outline">
-                                  Deleted {item.deletedAt}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-gutter-sm">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  restoreFromTrash(item.id)
-                                }}
-                                className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-high px-gutter-sm py-gutter-xs text-on-surface hover:border-primary"
-                              >
-                                <Undo2 className="h-3 w-3" aria-hidden="true" />
-                                <span className="font-label text-label-md">Restore</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  requestPurge(item.id)
-                                }}
-                                className="inline-flex items-center gap-gutter-xs rounded-sm border border-tertiary-container bg-tertiary-container px-gutter-sm py-gutter-xs text-on-tertiary-container"
-                              >
-                                <Eraser className="h-3 w-3" aria-hidden="true" />
-                                <span className="font-label text-label-md">Purge Permanently</span>
-                              </button>
-                            </div>
-                          </div>
-                        )
-                      })
-                    : activeList.map((d) => {
-                        const doc = d as VaultDocument
-                        const selected = selectedId === doc.id
-                        return (
-                          <button
-                            key={doc.id}
-                            type="button"
-                            onClick={() => selectDoc(doc.id)}
-                            title={doc.name}
-                            className={cn(
-                              'group flex w-full items-center justify-between gap-gutter-md rounded-sm border px-gutter-md py-gutter-sm text-left transition-colors duration-100',
-                              selected
-                                ? 'border-primary bg-surface-container-high'
-                                : 'border-outline-variant bg-surface-container hover:border-primary',
-                            )}
-                          >
-                            <div className="flex min-w-0 items-center gap-gutter-md">
-                              <FileText
-                                className="h-5 w-5 shrink-0 text-primary"
-                                aria-hidden="true"
-                              />
-                              <div className="min-w-0">
-                                <span className="block truncate font-body text-body-md text-on-surface">
-                                  {doc.name}
-                                </span>
-                                <span className="block font-mono text-mono-sm text-outline">
-                                  {doc.owner} · {doc.size}
-                                </span>
-                              </div>
-                            </div>
-                            <LevelBadge level={doc.level} />
-                          </button>
-                        )
-                      })}
-                </div>
-              </main>
-
-              {/* Right Pane: Dossier & Redaction Inspector */}
-              <aside className="flex flex-col justify-between gap-gutter-lg overflow-y-auto border-l border-outline-variant bg-surface-container-low p-gutter-lg">
-                <div className="flex flex-col gap-gutter-lg">{renderInspector()}</div>
-                <div
-                  className={cn(
-                    'border-t border-outline-variant pt-gutter-md',
-                    inTrashView && 'flex items-center justify-between gap-gutter-sm',
-                  )}
-                >
-                  {renderInspectorFooter()}
-                </div>
-              </aside>
-            </div>
-          </section>
-        )}
-      </div>
-
-      {/* Bottom OS Dock / Taskbar */}
-      <footer className="flex h-11 shrink-0 items-center justify-between gap-gutter-md border-t border-outline-variant bg-surface-container-lowest px-gutter-lg">
-        <div className="flex items-center gap-gutter-sm">
-          <button
-            type="button"
-            onClick={() => setModal('create')}
-            className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs text-on-surface hover:border-primary"
-          >
-            <NotebookPen className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span className="font-mono text-mono-sm">New Doc</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setModal('upload')}
-            className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs text-on-surface hover:border-primary"
-          >
-            <FileUp className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span className="font-mono text-mono-sm">Upload</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => selectView('trash')}
-            className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs text-on-surface hover:border-tertiary"
-          >
-            <Trash className="h-4 w-4 text-tertiary" aria-hidden="true" />
-            <span className="font-mono text-mono-sm">Trash</span>
-          </button>
-          {windowState === 'minimized' && dockView && (
-            <button
-              type="button"
-              onClick={restoreWindow}
-              className="inline-flex items-center gap-gutter-xs rounded-sm border border-primary/50 bg-primary-container/40 px-gutter-sm py-gutter-xs text-on-surface hover:bg-primary-container"
-            >
-              <dockView.icon className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="font-mono text-mono-sm">{dockView.label}</span>
-            </button>
-          )}
-        </div>
-        <span className="font-mono text-mono-sm tabular-nums text-outline">
-          AUDIT: ON · 2026-12-19 17:51 UTC
-        </span>
-      </footer>
-
-      {/* Create Document Modal */}
-      <ExplorerDialog
-        open={modal === 'create'}
-        onOpenChange={(open) => setModal(open ? 'create' : null)}
-        title="Create & Upload Document"
-        description="Author text content and ingest it directly into your encrypted vault."
-        wide
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="rounded-sm bg-surface-container-high px-gutter-lg py-gutter-sm text-on-surface border border-outline-variant"
-            >
-              <span className="font-label text-label-lg">Cancel</span>
-            </button>
-            <button
-              type="submit"
-              form="create-doc-form"
-              className="rounded-sm bg-primary-container px-gutter-lg py-gutter-sm text-on-primary-container border border-primary/50"
-            >
-              <span className="font-label text-label-lg">Upload Document</span>
-            </button>
-          </>
-        }
-      >
-        <form
-          id="create-doc-form"
-          onSubmit={submitCreateDoc}
-          className="flex flex-col gap-gutter-md"
-        >
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-md text-on-surface">Document Filename</span>
-            <input
-              type="text"
-              required
-              value={createName}
-              onChange={(e) => setCreateName(e.target.value)}
-              placeholder="e.g. Intercept_Summary_09.txt"
-              className="w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            />
-          </label>
-
-          <div className="flex flex-col gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-lowest p-gutter-md">
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <span className="font-label text-label-md text-on-surface">
-                Assigned Classification
-              </span>
-              <LevelBadge level={clearance} />
-            </div>
-            <p className="font-body text-body-sm text-outline">
-              Automatically set to your clearance ({currentLevel.name}).
-            </p>
-          </div>
-
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-md text-on-surface">Document Content</span>
-            <textarea
-              rows={4}
-              required
-              value={createBody}
-              onChange={(e) => setCreateBody(e.target.value)}
-              placeholder="Enter operational briefing or intelligence notes..."
-              className="w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            />
-          </label>
-        </form>
-      </ExplorerDialog>
-
-      {/* Upload Document Modal */}
-      <ExplorerDialog
-        open={modal === 'upload'}
-        onOpenChange={(open) => setModal(open ? 'upload' : null)}
-        title="Upload Document"
-        description="Encrypt and ingest an external file into your vault."
-        wide
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="rounded-sm bg-surface-container-high px-gutter-lg py-gutter-sm text-on-surface border border-outline-variant"
-            >
-              <span className="font-label text-label-lg">Cancel</span>
-            </button>
-            <button
-              type="submit"
-              form="upload-doc-form"
-              className="rounded-sm bg-primary-container px-gutter-lg py-gutter-sm text-on-primary-container border border-primary/50"
-            >
-              <span className="font-label text-label-lg">Encrypt & Upload</span>
-            </button>
-          </>
-        }
-      >
-        <form
-          id="upload-doc-form"
-          onSubmit={submitUploadDoc}
-          className="flex flex-col gap-gutter-md"
-        >
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-gutter-sm rounded-sm border border-dashed border-primary bg-surface-container-lowest p-gutter-xl hover:bg-surface-container-low">
-            <Upload className="h-6 w-6 text-primary" aria-hidden="true" />
-            <span className="font-body text-body-sm text-on-surface">
-              {uploadFile
-                ? `${uploadFile.name} (${Math.max(1, Math.round(uploadFile.size / 1024))} KB)`
-                : 'Select file to encrypt & upload'}
-            </span>
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-            />
-          </label>
-
-          <div className="flex flex-col gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-lowest p-gutter-md">
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <span className="font-label text-label-md text-on-surface">
-                Assigned Classification
-              </span>
-              <LevelBadge level={clearance} />
-            </div>
-            <p className="font-body text-body-sm text-outline">
-              Automatically set to your clearance ({currentLevel.name}).
-            </p>
-          </div>
-        </form>
-      </ExplorerDialog>
-
-      {/* Purge Confirmation Alert Modal */}
-      <DialogPrimitive.Root
-        open={modal === 'purge'}
-        onOpenChange={(open) => {
-          if (!open) {
-            setModal(null)
-            setPendingPurgeId(null)
-          }
-        }}
-      >
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim/70 animate-fade-in" />
-          <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-sm border border-tertiary-container bg-surface-container p-0 text-on-surface data-[state=open]:animate-modal-in data-[state=closed]:animate-modal-out">
-            <div className="border-b border-outline-variant bg-surface-container-low p-gutter-lg">
-              <DialogPrimitive.Title className="font-headline text-title-lg text-tertiary">
-                Purge Permanently?
-              </DialogPrimitive.Title>
-            </div>
-            <div className="p-gutter-lg">
-              <DialogPrimitive.Description className="font-body text-body-md text-on-surface-variant">
-                Purge permanently — cannot be undone, recorded in audit log.
-              </DialogPrimitive.Description>
-            </div>
-            <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant bg-surface-container-low p-gutter-lg">
+          <div className="flex items-center gap-gutter-md">
+            <ThemeToggle />
+            {onSignOut && (
               <button
                 type="button"
-                onClick={() => {
-                  setModal(null)
-                  setPendingPurgeId(null)
-                }}
+                onClick={onSignOut}
+                aria-label={strings['shell.logout']}
+                title={strings['shell.logout']}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            <span className="font-mono text-mono-sm text-outline">
+              CLEARANCE: LVL {clearance} · {classificationFor(clearance).label}
+            </span>
+
+            <div className="flex items-center gap-gutter-sm rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs">
+              <span className="inline-block h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+              <span className="font-mono text-mono-sm text-on-surface">
+                {operatorName} · FBI-4092
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {/* OS Desktop Canvas */}
+        <div
+          ref={desktopRef}
+          className="glow-desktop relative min-h-0 flex-1 overflow-hidden bg-surface-container-lowest"
+        >
+          {/* Draggable Desktop Icons Layer */}
+          <div className="pointer-events-none absolute inset-0 z-10" aria-label="Desktop icons">
+            {VIEWS.map((v) => {
+              const isActive = view === v.id && !inTrashView
+              return (
+                <DesktopIconButton
+                  key={v.id}
+                  id={v.id}
+                  icon={v.icon}
+                  label={v.name}
+                  position={iconPos(v.id)}
+                  active={isActive}
+                  onSelect={() => selectView(v.id)}
+                  onDragStart={startIconDrag}
+                  onDragMove={moveIconDrag}
+                  onDragEnd={endIconDrag}
+                />
+              )
+            })}
+
+            <DesktopIconButton
+              id="classification"
+              icon={BadgeCheck}
+              label="Classification"
+              position={iconPos('classification')}
+              onSelect={() => selectView('browse')}
+              onDragStart={startIconDrag}
+              onDragMove={moveIconDrag}
+              onDragEnd={endIconDrag}
+            />
+            <DesktopIconButton
+              id="upload"
+              icon={FileUp}
+              label="Upload"
+              position={iconPos('upload')}
+              onSelect={() => setModal('upload')}
+              onDragStart={startIconDrag}
+              onDragMove={moveIconDrag}
+              onDragEnd={endIconDrag}
+            />
+            <DesktopIconButton
+              id="account"
+              icon={ContactRound}
+              label="My Account"
+              position={iconPos('account')}
+              onSelect={() => undefined}
+              onDragStart={startIconDrag}
+              onDragMove={moveIconDrag}
+              onDragEnd={endIconDrag}
+            />
+          </div>
+
+          {/* Desktop Empty State */}
+          {!windowVisible && (
+            <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center p-gutter-lg">
+              <div className="pointer-events-auto flex max-w-sm flex-col items-center justify-center gap-gutter-sm rounded-sm border border-dashed border-outline-variant/60 bg-surface-container/30 p-gutter-xl text-center">
+                <Monitor className="h-9 w-9 text-primary/60" aria-hidden="true" />
+                <h2 className="font-headline text-title-md text-on-surface">
+                  AegisOS Workspace Ready
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Drag any desktop folder or click it to pop up an Explorer window.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Pop-up OS Explorer Window */}
+          {windowVisible && (
+            <section
+              aria-label="File Explorer Window"
+              className={cn(
+                'absolute z-30 flex min-w-0 flex-col overflow-hidden rounded-sm bg-surface-container/90 backdrop-blur-md',
+                windowMaximized ? 'border border-outline-variant' : 'border border-primary/40',
+              )}
+              style={windowStyle}
+            >
+              {/* OS Window Title Bar (Drag Handle) */}
+              <div
+                onPointerDown={startWindowDrag}
+                onPointerMove={moveWindowDrag}
+                onPointerUp={endWindowDrag}
+                onPointerCancel={endWindowDrag}
+                className="flex h-10 shrink-0 cursor-grab touch-none select-none items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface-container-low px-gutter-md active:cursor-grabbing"
+              >
+                <div className="flex min-w-0 items-center gap-gutter-sm">
+                  {(() => {
+                    const TitleIcon = inTrashView ? Trash : (viewMeta?.icon ?? FolderOpen)
+                    return (
+                      <TitleIcon
+                        className={cn('h-4 w-4', inTrashView ? 'text-tertiary' : 'text-primary')}
+                        aria-hidden="true"
+                      />
+                    )
+                  })()}
+                  <h1 className="truncate font-headline text-title-md text-on-surface">
+                    {inTrashView ? 'Trash Bin' : (viewMeta?.name ?? 'My Documents')}
+                  </h1>
+                  <div>
+                    {inTrashView ? (
+                      <span className="font-mono text-mono-sm text-outline">
+                        SOFT-DELETE · RETENTION
+                      </span>
+                    ) : (
+                      viewMeta && (
+                        <span className="rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-0.5 font-mono text-mono-sm text-outline">
+                          {viewMeta.badge}
+                        </span>
+                      )
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={minimizeWindow}
+                    title="Minimize window"
+                    aria-label="Minimize window"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+                  >
+                    <Minus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleMaximizeWindow}
+                    title={windowMaximized ? 'Restore window size' : 'Maximize window'}
+                    aria-label={windowMaximized ? 'Restore window size' : 'Maximize window'}
+                  >
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface">
+                      {windowMaximized ? (
+                        <Copy className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Square className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeWindow}
+                    title="Close window"
+                    aria-label="Close window"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-outline transition-colors hover:bg-surface-container-high hover:text-tertiary"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Window Action Toolbar */}
+              <div className="flex shrink-0 items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface px-gutter-lg py-gutter-md">
+                <span className="font-mono text-mono-sm text-on-surface-variant">
+                  AES-256 ENCRYPTED VOLUME · 42.8 GB / 100 GB
+                </span>
+
+                {!inTrashView && (
+                  <div className="flex shrink-0 items-center gap-gutter-sm">
+                    <button
+                      type="button"
+                      onClick={() => setModal('create')}
+                      className="inline-flex items-center justify-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-high px-gutter-md py-gutter-sm text-on-surface transition-colors duration-100 hover:bg-surface-container-highest"
+                    >
+                      <NotebookPen className="h-4 w-4" aria-hidden="true" />
+                      <span className="font-label text-label-lg">Create Document</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setModal('upload')}
+                      className="inline-flex items-center justify-center gap-gutter-xs rounded-sm border border-primary/50 bg-primary-container px-gutter-md py-gutter-sm text-on-primary-container transition-colors duration-100 hover:bg-primary hover:text-on-primary"
+                    >
+                      <FileUp className="h-4 w-4" aria-hidden="true" />
+                      <span className="font-label text-label-lg">Upload Document</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Window Split Body: Files + Inspector */}
+              <div className="grid min-h-0 flex-1 grid-cols-[1fr_340px]">
+                {/* Center Pane: Document List */}
+                <main className="flex min-w-0 flex-col gap-gutter-lg overflow-y-auto bg-surface p-gutter-lg">
+                  {isBrowseView ? (
+                    <div className="flex min-h-0 flex-1 flex-col gap-gutter-md">
+                      <div className="flex flex-wrap items-center gap-gutter-md">
+                        <label className="flex items-center gap-gutter-xs font-mono text-mono-sm text-outline">
+                          CLASSIFICATION
+                          <select
+                            value={browseState.classification ?? ''}
+                            onChange={(e) =>
+                              updateBrowseParams({
+                                classification: e.target.value
+                                  ? (Number(e.target.value) as ClassificationLevel)
+                                  : null,
+                                page: 1,
+                              })
+                            }
+                            className="rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          >
+                            <option value="">Any</option>
+                            {[1, 2, 3, 4, 5].map((level) => (
+                              <option key={level} value={level}>
+                                LVL {level} · {classificationFor(level).label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="flex min-w-0 flex-1 items-center gap-gutter-xs font-mono text-mono-sm text-outline">
+                          OWNER
+                          <input
+                            type="text"
+                            value={ownerDraft}
+                            onChange={(e) => setOwnerDraft(e.target.value)}
+                            placeholder="exact username"
+                            className="w-full rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex flex-col gap-gutter-xs">
+                        {vaultQuery.isPending &&
+                          [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
+                        {vaultQuery.isError && (
+                          <ErrorBanner
+                            description="The vault list could not be loaded."
+                            action={
+                              <button
+                                type="button"
+                                onClick={() => void vaultQuery.refetch()}
+                                className="shrink-0 rounded-sm border border-outline-variant bg-surface-container-high px-gutter-sm py-1 font-label text-label-md text-on-surface hover:bg-surface-container-highest"
+                              >
+                                Retry
+                              </button>
+                            }
+                          />
+                        )}
+                        {vaultQuery.data && browseRows.length === 0 && (
+                          <div className="flex flex-col items-start gap-gutter-sm py-gutter-lg">
+                            <p className="text-body-md text-outline">
+                              {vaultQuery.data.documents.length === 0 &&
+                              browseState.classification === null &&
+                              !browseState.owner
+                                ? 'Your vault is empty. Upload your first document.'
+                                : 'No documents match.'}
+                            </p>
+                            {(browseState.classification !== null || browseState.owner) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateBrowseParams({
+                                    classification: null,
+                                    owner: '',
+                                    page: 1,
+                                  })
+                                }
+                                className="rounded-sm border border-outline-variant bg-surface-container-high px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface hover:bg-surface-container-highest"
+                              >
+                                Clear filters
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {browseRows.map((row) => {
+                          const selected = selectedId === row.id
+                          const info = classificationFor(row.classification)
+                          const folderName = row.folder_id
+                            ? (folderNames.get(row.folder_id) ?? 'Unfiled')
+                            : 'Unfiled'
+                          const accessBadge = (
+                            <span
+                              className={cn(
+                                'inline-flex items-center rounded-sm border px-gutter-sm py-0.5 font-mono text-mono-sm',
+                                row.access === 'shared'
+                                  ? 'border-primary/40 bg-primary-container text-on-primary-container'
+                                  : 'border-outline-variant bg-surface-container-high text-on-surface-variant',
+                              )}
+                            >
+                              {accessLabel(row.access)}
+                            </span>
+                          )
+                          return (
+                            <button
+                              key={row.id}
+                              type="button"
+                              onClick={() => selectDoc(row.id)}
+                              title={row.title}
+                              className={cn(
+                                'group flex w-full items-center justify-between gap-gutter-md rounded-sm border px-gutter-md py-gutter-sm text-left transition-colors duration-100',
+                                selected
+                                  ? 'border-primary bg-surface-container-high'
+                                  : 'border-outline-variant bg-surface-container hover:border-primary',
+                              )}
+                            >
+                              <div className="flex min-w-0 items-center gap-gutter-md">
+                                <FileText
+                                  className="h-5 w-5 shrink-0 text-primary"
+                                  aria-hidden="true"
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-gutter-sm">
+                                    <span className="truncate font-body text-body-md text-on-surface">
+                                      {row.title}
+                                    </span>
+                                    <span
+                                      className={cn(
+                                        'inline-flex shrink-0 items-center rounded-sm border px-gutter-sm py-0.5 font-mono text-mono-sm',
+                                        info.classes,
+                                      )}
+                                    >
+                                      {info.label}
+                                    </span>
+                                  </div>
+                                  <span className="block truncate font-mono text-mono-sm text-outline">
+                                    {row.is_owner ? 'You' : row.owner_username} · {folderName} ·{' '}
+                                    {formatVaultTimestamp(row.updated_at)}
+                                  </span>
+                                </div>
+                              </div>
+                              {row.access === 'shared' ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="flex shrink-0 items-center gap-1">
+                                      {accessBadge}
+                                      <Info
+                                        className="h-3 w-3 text-on-surface-variant"
+                                        aria-hidden="true"
+                                      />
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    Shared with you by {row.owner_username}; readable regardless of
+                                    your clearance.
+                                  </TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <span className="flex shrink-0 items-center gap-1">
+                                  {accessBadge}
+                                </span>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      {vaultQuery.data && (
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-gutter-md border-t border-outline-variant pt-gutter-md">
+                          <span className="font-mono text-mono-sm tabular-nums text-outline">
+                            {vaultQuery.data.total === 0
+                              ? 'Showing 0–0 of 0'
+                              : `Showing ${vaultQuery.data.offset + 1}–${Math.min(
+                                  vaultQuery.data.offset + vaultQuery.data.limit,
+                                  vaultQuery.data.total,
+                                )} of ${vaultQuery.data.total}`}
+                          </span>
+                          <div className="flex items-center gap-gutter-sm">
+                            <label className="flex items-center gap-gutter-xs font-mono text-mono-sm text-outline">
+                              ROWS
+                              <select
+                                value={browseState.size}
+                                onChange={(e) =>
+                                  updateBrowseParams({
+                                    size: Number(e.target.value) as VaultBrowseState['size'],
+                                    page: 1,
+                                  })
+                                }
+                                className="rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              >
+                                {VAULT_PAGE_SIZES.map((size) => (
+                                  <option key={size} value={size}>
+                                    {size}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              type="button"
+                              disabled={browseState.page <= 1}
+                              onClick={() => updateBrowseParams({ page: browseState.page - 1 })}
+                              className="rounded-sm border border-outline-variant bg-surface-container-high px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface hover:bg-surface-container-highest disabled:opacity-50"
+                            >
+                              Prev
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                vaultQuery.data.offset + vaultQuery.data.limit >=
+                                vaultQuery.data.total
+                              }
+                              onClick={() => updateBrowseParams({ page: browseState.page + 1 })}
+                              className="rounded-sm border border-outline-variant bg-surface-container-high px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface hover:bg-surface-container-highest disabled:opacity-50"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-gutter-xs">
+                      {activeList.length === 0 && (
+                        <p className="text-body-md text-outline">
+                          {inTrashView
+                            ? 'Trash Bin is empty for your clearance level.'
+                            : 'No accessible documents in this view.'}
+                        </p>
+                      )}
+                      {inTrashView
+                        ? activeList.map((t) => {
+                            const item = t as TrashItem
+                            const selected = selectedId === item.id
+                            return (
+                              <div
+                                key={item.id}
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => selectDoc(item.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault()
+                                    selectDoc(item.id)
+                                  }
+                                }}
+                                className={cn(
+                                  'flex cursor-pointer items-center justify-between gap-gutter-md rounded-sm border px-gutter-md py-gutter-sm',
+                                  selected
+                                    ? 'border-tertiary bg-surface-container-high'
+                                    : 'border-outline-variant bg-surface-container hover:border-tertiary',
+                                )}
+                              >
+                                <div className="flex min-w-0 items-center gap-gutter-md">
+                                  <FileText
+                                    className="h-5 w-5 shrink-0 text-tertiary"
+                                    aria-hidden="true"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-gutter-sm">
+                                      <h3 className="truncate font-title text-title-md text-on-surface">
+                                        {item.name}
+                                      </h3>
+                                      <LevelBadge level={item.level} />
+                                    </div>
+                                    <p className="font-mono text-mono-sm text-outline">
+                                      Deleted {item.deletedAt}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-gutter-sm">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      restoreFromTrash(item.id)
+                                    }}
+                                    className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-high px-gutter-sm py-gutter-xs text-on-surface hover:border-primary"
+                                  >
+                                    <Undo2 className="h-3 w-3" aria-hidden="true" />
+                                    <span className="font-label text-label-md">Restore</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      requestPurge(item.id)
+                                    }}
+                                    className="inline-flex items-center gap-gutter-xs rounded-sm border border-tertiary-container bg-tertiary-container px-gutter-sm py-gutter-xs text-on-tertiary-container"
+                                  >
+                                    <Eraser className="h-3 w-3" aria-hidden="true" />
+                                    <span className="font-label text-label-md">
+                                      Purge Permanently
+                                    </span>
+                                  </button>
+                                </div>
+                              </div>
+                            )
+                          })
+                        : activeList.map((d) => {
+                            const doc = d as VaultDocument
+                            const selected = selectedId === doc.id
+                            return (
+                              <button
+                                key={doc.id}
+                                type="button"
+                                onClick={() => selectDoc(doc.id)}
+                                title={doc.name}
+                                className={cn(
+                                  'group flex w-full items-center justify-between gap-gutter-md rounded-sm border px-gutter-md py-gutter-sm text-left transition-colors duration-100',
+                                  selected
+                                    ? 'border-primary bg-surface-container-high'
+                                    : 'border-outline-variant bg-surface-container hover:border-primary',
+                                )}
+                              >
+                                <div className="flex min-w-0 items-center gap-gutter-md">
+                                  <FileText
+                                    className="h-5 w-5 shrink-0 text-primary"
+                                    aria-hidden="true"
+                                  />
+                                  <div className="min-w-0">
+                                    <span className="block truncate font-body text-body-md text-on-surface">
+                                      {doc.name}
+                                    </span>
+                                    <span className="block font-mono text-mono-sm text-outline">
+                                      {doc.owner} · {doc.size}
+                                    </span>
+                                  </div>
+                                </div>
+                                <LevelBadge level={doc.level} />
+                              </button>
+                            )
+                          })}
+                    </div>
+                  )}
+                </main>
+
+                {/* Right Pane: Dossier & Redaction Inspector */}
+                <aside className="flex flex-col justify-between gap-gutter-lg overflow-y-auto border-l border-outline-variant bg-surface-container-low p-gutter-lg">
+                  <div className="flex flex-col gap-gutter-lg">{renderInspector()}</div>
+                  <div
+                    className={cn(
+                      'border-t border-outline-variant pt-gutter-md',
+                      inTrashView && 'flex items-center justify-between gap-gutter-sm',
+                    )}
+                  >
+                    {renderInspectorFooter()}
+                  </div>
+                </aside>
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* Bottom OS Dock / Taskbar */}
+        <footer className="flex h-11 shrink-0 items-center justify-between gap-gutter-md border-t border-outline-variant bg-surface-container-lowest px-gutter-lg">
+          <div className="flex items-center gap-gutter-sm">
+            <button
+              type="button"
+              onClick={() => setModal('create')}
+              className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs text-on-surface hover:border-primary"
+            >
+              <NotebookPen className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span className="font-mono text-mono-sm">New Doc</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal('upload')}
+              className="inline-flex items-center gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs text-on-surface hover:border-primary"
+            >
+              <FileUp className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span className="font-mono text-mono-sm">Upload</span>
+            </button>
+            {windowState === 'minimized' && dockView && (
+              <button
+                type="button"
+                onClick={restoreWindow}
+                className="inline-flex items-center gap-gutter-xs rounded-sm border border-primary/50 bg-primary-container/40 px-gutter-sm py-gutter-xs text-on-surface hover:bg-primary-container"
+              >
+                <dockView.icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span className="font-mono text-mono-sm">{dockView.label}</span>
+              </button>
+            )}
+          </div>
+          <span className="font-mono text-mono-sm tabular-nums text-outline">
+            AUDIT: ON · 2026-12-19 17:51 UTC
+          </span>
+        </footer>
+
+        {/* Create Document Modal */}
+        <ExplorerDialog
+          open={modal === 'create'}
+          onOpenChange={(open) => setModal(open ? 'create' : null)}
+          title="Create & Upload Document"
+          description="Author text content and ingest it directly into your encrypted vault."
+          wide
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
                 className="rounded-sm bg-surface-container-high px-gutter-lg py-gutter-sm text-on-surface border border-outline-variant"
               >
                 <span className="font-label text-label-lg">Cancel</span>
               </button>
               <button
-                type="button"
-                onClick={confirmPurge}
-                className="rounded-sm bg-tertiary-container px-gutter-lg py-gutter-sm text-on-tertiary-container border border-tertiary-container"
+                type="submit"
+                form="create-doc-form"
+                className="rounded-sm bg-primary-container px-gutter-lg py-gutter-sm text-on-primary-container border border-primary/50"
               >
-                <span className="font-label text-label-lg">Purge Permanently</span>
+                <span className="font-label text-label-lg">Upload Document</span>
               </button>
+            </>
+          }
+        >
+          <form
+            id="create-doc-form"
+            onSubmit={submitCreateDoc}
+            className="flex flex-col gap-gutter-md"
+          >
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-on-surface">Document Filename</span>
+              <input
+                type="text"
+                required
+                value={createName}
+                onChange={(e) => setCreateName(e.target.value)}
+                placeholder="e.g. Intercept_Summary_09.txt"
+                className="w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              />
+            </label>
+
+            <div className="flex flex-col gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-lowest p-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="font-label text-label-md text-on-surface">
+                  Assigned Classification
+                </span>
+                <LevelBadge level={clearance} />
+              </div>
+              <p className="font-body text-body-sm text-outline">
+                Automatically set to your clearance ({currentLevel.name}).
+              </p>
             </div>
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-on-surface">Document Content</span>
+              <textarea
+                rows={4}
+                required
+                value={createBody}
+                onChange={(e) => setCreateBody(e.target.value)}
+                placeholder="Enter operational briefing or intelligence notes..."
+                className="w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              />
+            </label>
+          </form>
+        </ExplorerDialog>
+
+        {/* Upload Document Modal */}
+        <ExplorerDialog
+          open={modal === 'upload'}
+          onOpenChange={(open) => setModal(open ? 'upload' : null)}
+          title="Upload Document"
+          description="Encrypt and ingest an external file into your vault."
+          wide
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="rounded-sm bg-surface-container-high px-gutter-lg py-gutter-sm text-on-surface border border-outline-variant"
+              >
+                <span className="font-label text-label-lg">Cancel</span>
+              </button>
+              <button
+                type="submit"
+                form="upload-doc-form"
+                className="rounded-sm bg-primary-container px-gutter-lg py-gutter-sm text-on-primary-container border border-primary/50"
+              >
+                <span className="font-label text-label-lg">Encrypt & Upload</span>
+              </button>
+            </>
+          }
+        >
+          <form
+            id="upload-doc-form"
+            onSubmit={submitUploadDoc}
+            className="flex flex-col gap-gutter-md"
+          >
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-gutter-sm rounded-sm border border-dashed border-primary bg-surface-container-lowest p-gutter-xl hover:bg-surface-container-low">
+              <Upload className="h-6 w-6 text-primary" aria-hidden="true" />
+              <span className="font-body text-body-sm text-on-surface">
+                {uploadFile
+                  ? `${uploadFile.name} (${Math.max(1, Math.round(uploadFile.size / 1024))} KB)`
+                  : 'Select file to encrypt & upload'}
+              </span>
+              <input
+                type="file"
+                className="hidden"
+                onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+
+            <div className="flex flex-col gap-gutter-xs rounded-sm border border-outline-variant bg-surface-container-lowest p-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="font-label text-label-md text-on-surface">
+                  Assigned Classification
+                </span>
+                <LevelBadge level={clearance} />
+              </div>
+              <p className="font-body text-body-sm text-outline">
+                Automatically set to your clearance ({currentLevel.name}).
+              </p>
+            </div>
+          </form>
+        </ExplorerDialog>
+
+        {/* Purge Confirmation Alert Modal */}
+        <DialogPrimitive.Root
+          open={modal === 'purge'}
+          onOpenChange={(open) => {
+            if (!open) {
+              setModal(null)
+              setPendingPurgeId(null)
+            }
+          }}
+        >
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim/70 animate-fade-in" />
+            <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-sm border border-tertiary-container bg-surface-container p-0 text-on-surface data-[state=open]:animate-modal-in data-[state=closed]:animate-modal-out">
+              <div className="border-b border-outline-variant bg-surface-container-low p-gutter-lg">
+                <DialogPrimitive.Title className="font-headline text-title-lg text-tertiary">
+                  Purge Permanently?
+                </DialogPrimitive.Title>
+              </div>
+              <div className="p-gutter-lg">
+                <DialogPrimitive.Description className="font-body text-body-md text-on-surface-variant">
+                  Purge permanently — cannot be undone, recorded in audit log.
+                </DialogPrimitive.Description>
+              </div>
+              <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant bg-surface-container-low p-gutter-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModal(null)
+                    setPendingPurgeId(null)
+                  }}
+                  className="rounded-sm bg-surface-container-high px-gutter-lg py-gutter-sm text-on-surface border border-outline-variant"
+                >
+                  <span className="font-label text-label-lg">Cancel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmPurge}
+                  className="rounded-sm bg-tertiary-container px-gutter-lg py-gutter-sm text-on-tertiary-container border border-tertiary-container"
+                >
+                  <span className="font-label text-label-lg">Purge Permanently</span>
+                </button>
+              </div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      </div>
+    </TooltipProvider>
+  )
+}
+
+export function VaultDocumentPage() {
+  const { id } = useParams()
+  const location = useLocation()
+  const state = location.state as { doc?: VaultRow } | null
+  const doc = state?.doc && state.doc.id === id ? state.doc : null
+  const foldersQuery = useQuery({ queryKey: queryKeys.folders, queryFn: listFolders })
+  const folderName = useMemo(() => {
+    if (!doc?.folder_id) return 'Unfiled'
+    const match = foldersQuery.data?.folders.find((f) => f.id === doc.folder_id)
+    return match?.name ?? 'Unfiled'
+  }, [doc, foldersQuery.data])
+
+  if (!doc) {
+    return (
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-gutter-md p-gutter-lg">
+        <h1 className="font-headline text-title-lg text-on-surface">Document not found</h1>
+        <p className="font-body text-body-md text-on-surface-variant">
+          This document does not exist or is not available to you.
+        </p>
+      </div>
+    )
+  }
+
+  const info = classificationFor(doc.classification)
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-gutter-md p-gutter-lg">
+      <div className="flex flex-col gap-gutter-sm rounded-sm border border-outline-variant bg-surface-container p-gutter-lg">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <span
+            className={cn(
+              'inline-flex items-center rounded-sm border px-gutter-sm py-0.5 font-mono text-mono-sm',
+              info.classes,
+            )}
+          >
+            {info.label}
+          </span>
+          <span className="font-mono text-mono-sm text-outline">{accessLabel(doc.access)}</span>
+        </div>
+        <h1 className="break-words font-headline text-title-lg text-on-surface">{doc.title}</h1>
+        {doc.description && (
+          <p className="font-body text-body-md text-on-surface-variant">{doc.description}</p>
+        )}
+        <dl className="mt-gutter-sm grid grid-cols-[120px_1fr] gap-x-gutter-md gap-y-1.5 font-mono text-mono-sm">
+          <dt className="text-outline">OWNER</dt>
+          <dd className="truncate text-on-surface">{doc.is_owner ? 'You' : doc.owner_username}</dd>
+          <dt className="text-outline">ACCESS</dt>
+          <dd className="truncate text-on-surface">{accessLabel(doc.access)}</dd>
+          <dt className="text-outline">FOLDER</dt>
+          <dd className="truncate text-on-surface">{folderName}</dd>
+          <dt className="text-outline">CREATED</dt>
+          <dd className="tabular-nums text-on-surface">{formatVaultTimestamp(doc.created_at)}</dd>
+          <dt className="text-outline">UPDATED</dt>
+          <dd className="tabular-nums text-on-surface">{formatVaultTimestamp(doc.updated_at)}</dd>
+        </dl>
+      </div>
     </div>
   )
 }
