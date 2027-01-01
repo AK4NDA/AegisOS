@@ -21,6 +21,7 @@ import {
   MAX_DOCUMENT_DESCRIPTION_LENGTH,
   MAX_DOCUMENT_TITLE_LENGTH,
   moveDocument,
+  type DocumentMeta,
   type VersionMeta,
   type VaultRow,
 } from '../infrastructure/api/vault'
@@ -63,6 +64,18 @@ function downloadFilename(doc: VaultRow, mimeType: string | null): string {
   const ext = mimeType ? extensionForMime(mimeType) : ''
   if (!ext || /\.[A-Za-z0-9]{1,8}$/.test(base)) return base
   return `${base}.${ext}`
+}
+
+function metaToRowPatch(meta: DocumentMeta): Partial<VaultRow> {
+  return {
+    title: meta.title,
+    description: meta.description,
+    owner_id: meta.owner_id,
+    folder_id: meta.folder_id,
+    classification: meta.classification,
+    created_at: meta.created_at,
+    updated_at: meta.updated_at,
+  }
 }
 
 function accessBannerText(doc: VaultRow, clearance: number | null): string {
@@ -376,9 +389,12 @@ export function VaultDocumentPage() {
   const rowQuery = useQuery({
     queryKey: queryKeys.vaultRow(id ?? ''),
     queryFn: () => findVaultRow(id ?? ''),
-    enabled: !stateDoc && !!id,
+    enabled: !!id,
   })
-  const doc = stateDoc ?? rowQuery.data ?? null
+  const resolved = rowQuery.data !== undefined ? rowQuery.data : stateDoc
+  const [docPatch, setDocPatch] = useState<{ id: string; patch: Partial<VaultRow> } | null>(null)
+  const doc =
+    resolved && docPatch?.id === resolved.id ? { ...resolved, ...docPatch.patch } : resolved
   const [gone, setGone] = useState(false)
   const [pending, setPending] = useState<PendingAction>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -615,7 +631,8 @@ export function VaultDocumentPage() {
           error={actionError}
           onSubmit={async (input) => {
             await runAction('version', async () => {
-              await createDocumentVersion(doc.id, input)
+              const meta = await createDocumentVersion(doc.id, input)
+              setDocPatch({ id: doc.id, patch: metaToRowPatch(meta) })
               invalidateDocument()
               setActionNotice('New version uploaded.')
               setVersionDialogOpen(false)
@@ -633,7 +650,8 @@ export function VaultDocumentPage() {
           error={actionError}
           onSubmit={async (folderId) => {
             await runAction('move', async () => {
-              await moveDocument(doc.id, folderId)
+              const meta = await moveDocument(doc.id, folderId)
+              setDocPatch({ id: doc.id, patch: metaToRowPatch(meta) })
               invalidateDocument()
               setActionNotice('Document moved.')
               setMoveDialogOpen(false)
