@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, PointerEvent, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import {
   BadgeCheck,
   Boxes,
@@ -35,7 +35,7 @@ import { ThemeToggle } from '../presentation/theme'
 import { strings } from '../strings'
 import { cn } from '../lib/utils'
 import { classificationFor, type ClassificationLevel } from '../lib/classification'
-import { findVaultRow, listFolders, vaultBrowse, type VaultRow } from '../infrastructure/api/vault'
+import { listFolders, vaultBrowse } from '../infrastructure/api/vault'
 import { queryKeys } from '../infrastructure/query-client'
 import { ErrorBanner } from '../components/ui/error-banner'
 import { Skeleton } from '../components/ui/skeleton'
@@ -1898,83 +1898,5 @@ export function VaultDesktop({
         </DialogPrimitive.Root>
       </div>
     </TooltipProvider>
-  )
-}
-
-export function VaultDocumentPage() {
-  const { id } = useParams()
-  const location = useLocation()
-  const state = location.state as { doc?: VaultRow } | null
-  const stateDoc = state?.doc && state.doc.id === id ? state.doc : null
-  const rowQuery = useQuery({
-    queryKey: queryKeys.vaultRow(id ?? ''),
-    queryFn: () => findVaultRow(id ?? ''),
-    enabled: !stateDoc && !!id,
-  })
-  const doc = stateDoc ?? rowQuery.data ?? null
-  const foldersQuery = useQuery({
-    queryKey: queryKeys.folders,
-    queryFn: listFolders,
-    enabled: !!doc,
-  })
-  const folderName = useMemo(() => {
-    if (!doc?.folder_id) return 'Unfiled'
-    const match = foldersQuery.data?.folders.find((f) => f.id === doc.folder_id)
-    return match?.name ?? 'Unfiled'
-  }, [doc, foldersQuery.data])
-
-  if (rowQuery.isPending && !stateDoc) {
-    return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-gutter-md p-gutter-lg">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    )
-  }
-
-  if (!doc) {
-    return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-gutter-md p-gutter-lg">
-        <h1 className="font-headline text-title-lg text-on-surface">Document not found</h1>
-        <p className="font-body text-body-md text-on-surface-variant">
-          This document does not exist or is not available to you.
-        </p>
-      </div>
-    )
-  }
-
-  const info = classificationFor(doc.classification)
-  return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-gutter-md p-gutter-lg">
-      <div className="flex flex-col gap-gutter-sm rounded-sm border border-outline-variant bg-surface-container p-gutter-lg">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <span
-            className={cn(
-              'inline-flex items-center rounded-sm border px-gutter-sm py-0.5 font-mono text-mono-sm',
-              info.classes,
-            )}
-          >
-            {info.label}
-          </span>
-          <span className="font-mono text-mono-sm text-outline">{accessLabel(doc.access)}</span>
-        </div>
-        <h1 className="break-words font-headline text-title-lg text-on-surface">{doc.title}</h1>
-        {doc.description && (
-          <p className="font-body text-body-md text-on-surface-variant">{doc.description}</p>
-        )}
-        <dl className="mt-gutter-sm grid grid-cols-[120px_1fr] gap-x-gutter-md gap-y-1.5 font-mono text-mono-sm">
-          <dt className="text-outline">OWNER</dt>
-          <dd className="truncate text-on-surface">{doc.is_owner ? 'You' : doc.owner_username}</dd>
-          <dt className="text-outline">ACCESS</dt>
-          <dd className="truncate text-on-surface">{accessLabel(doc.access)}</dd>
-          <dt className="text-outline">FOLDER</dt>
-          <dd className="truncate text-on-surface">{folderName}</dd>
-          <dt className="text-outline">CREATED</dt>
-          <dd className="tabular-nums text-on-surface">{formatVaultTimestamp(doc.created_at)}</dd>
-          <dt className="text-outline">UPDATED</dt>
-          <dd className="tabular-nums text-on-surface">{formatVaultTimestamp(doc.updated_at)}</dd>
-        </dl>
-      </div>
-    </div>
   )
 }

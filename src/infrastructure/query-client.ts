@@ -7,6 +7,7 @@ export const queryKeys = {
   alertsOpenCount: ['alerts', 'open-count'] as const,
   vaultBrowse: (params: VaultBrowseParams) => ['vault', 'browse', params] as const,
   vaultRow: (id: string) => ['vault', 'row', id] as const,
+  documentVersions: (id: string) => ['documents', 'versions', id] as const,
   folders: ['folders', 'list'] as const,
 }
 

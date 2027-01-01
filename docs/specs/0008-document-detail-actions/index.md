@@ -103,12 +103,12 @@ Only the `user` role reaches `/vault/:id` (existing `RequireRole` plus `vault.br
 
 ## Build plan
 
-1. Data layer: add `listDocumentVersions`, `downloadDocumentContent` (blob), `createDocumentVersion` (FormData), `moveDocument` (PATCH), `deleteDocument` to `src/infrastructure/api/vault.ts` (or a sibling `documents.ts` if cleaner), plus query keys and the shared MIME/size validation constants, satisfies **AC-1**, **AC-3**
-2. Read view: rebuild `VaultDocumentPage` as the stacked card (access banner, header, metadata grid, version info, loading skeleton, not found), satisfies **AC-1** through **AC-5**
-3. Owner action bar and Download with the step up notice path, satisfies **AC-6**, **AC-7**
-4. New version dialog (file picker, optional title/description, client validation) and Move folder picker, satisfies **AC-8**, **AC-9**
-5. Delete confirmation dialog, post action navigation, query invalidation, and stale document handling, satisfies **AC-10**, **AC-11**, **AC-12**
-6. Test coverage across the page plus `verify.md` steps for `/check verify`, satisfies all ACs
+1. Data layer: add `listDocumentVersions`, `downloadDocumentContent` (blob), `createDocumentVersion` (FormData), `moveDocument` (PATCH), `deleteDocument` to `src/infrastructure/api/vault.ts` (or a sibling `documents.ts` if cleaner), plus query keys and the shared MIME/size validation constants, satisfies **AC-1**, **AC-3** — done
+2. Read view: rebuild `VaultDocumentPage` as the stacked card (access banner, header, metadata grid, version info, loading skeleton, not found), satisfies **AC-1** through **AC-5** — done
+3. Owner action bar and Download with the step up notice path, satisfies **AC-6**, **AC-7** — done
+4. New version dialog (file picker, optional title/description, client validation) and Move folder picker, satisfies **AC-8**, **AC-9** — done
+5. Delete confirmation dialog, post action navigation, query invalidation, and stale document handling, satisfies **AC-10**, **AC-11**, **AC-12** — done
+6. Test coverage across the page plus `verify.md` steps for `/check verify`, satisfies all ACs — tests done, verify steps pending
 
 ## Consequences
 

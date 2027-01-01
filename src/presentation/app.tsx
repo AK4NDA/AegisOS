@@ -14,7 +14,8 @@ import {
   VaultDocumentPreviewPage,
 } from '../routes/previews'
 import { AppShell, PlaceholderPage } from '../routes/shell'
-import { VaultDesktopSession, VaultDocumentPage } from '../routes/vault'
+import { VaultDesktopSession } from '../routes/vault'
+import { VaultDocumentPage } from '../routes/vault-document'
 
 const Gallery = lazy(() => import('../routes/gallery').then((m) => ({ default: m.Gallery })))
 

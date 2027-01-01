@@ -7,8 +7,15 @@ import { setupServer } from 'msw/node'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../infrastructure/query-client'
-import type { VaultRow } from '../infrastructure/api/vault'
-import { VaultDesktop, VaultDocumentPage } from './vault'
+import type { VaultRow, VersionMeta } from '../infrastructure/api/vault'
+import { createDocumentVersion } from '../infrastructure/api/vault'
+import { VaultDesktop } from './vault'
+import { VaultDocumentPage } from './vault-document'
+
+vi.mock('../infrastructure/api/vault', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('../infrastructure/api/vault')>()
+  return { ...mod, createDocumentVersion: vi.fn() }
+})
 
 const BASE = 'http://localhost:3000'
 const server = setupServer()
@@ -79,6 +86,102 @@ function useVaultHandlers(
     http.get(`${BASE}/v1/folders`, () => {
       folderCalls += 1
       return HttpResponse.json({ folders })
+    }),
+    http.get(`${BASE}/v1/auth/me`, () =>
+      HttpResponse.json({
+        id: 'u1',
+        username: 'officer',
+        email: 'officer@example.com',
+        display_name: 'Test Officer',
+        role: 'user',
+        clearance: 3,
+        is_active: true,
+        mfa_enrolled: true,
+        created_at: '2026-01-01T00:00:00Z',
+      }),
+    ),
+  )
+}
+
+let versionCalls = 0
+let contentCalls = 0
+let patchCalls = 0
+let patchBodies: unknown[] = []
+let deleteCalls = 0
+
+const DEFAULT_VERSION: VersionMeta = {
+  version_number: 1,
+  classification: 3,
+  size_bytes: 2048,
+  mime_type: 'application/pdf',
+  created_by: 'u2',
+  created_at: '2026-12-01T10:00:00Z',
+  is_current: true,
+}
+
+function documentMeta(row: VaultRow) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    owner_id: row.owner_id,
+    folder_id: row.folder_id,
+    classification: row.classification,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  }
+}
+
+function useDocumentHandlers(
+  row: VaultRow,
+  options: {
+    versions?: VersionMeta[]
+    versionsStatus?: number
+    contentStatus?: number
+    contentDetail?: unknown
+    patchStatus?: number
+    deleteStatus?: number
+  } = {},
+) {
+  versionCalls = 0
+  contentCalls = 0
+  patchCalls = 0
+  patchBodies = []
+  deleteCalls = 0
+  server.use(
+    http.get(`${BASE}/v1/documents/${row.id}/versions`, () => {
+      versionCalls += 1
+      if (options.versionsStatus) {
+        return HttpResponse.json({ detail: 'nope' }, { status: options.versionsStatus })
+      }
+      return HttpResponse.json({ versions: options.versions ?? [DEFAULT_VERSION] })
+    }),
+    http.get(`${BASE}/v1/documents/${row.id}/content`, () => {
+      contentCalls += 1
+      if (options.contentStatus) {
+        return HttpResponse.json(
+          { detail: options.contentDetail ?? 'denied' },
+          { status: options.contentStatus },
+        )
+      }
+      return new HttpResponse('PDF-BYTES', {
+        headers: { 'content-type': 'application/pdf' },
+      })
+    }),
+    http.patch(`${BASE}/v1/documents/${row.id}`, async ({ request }) => {
+      patchCalls += 1
+      patchBodies.push(await request.json())
+      if (options.patchStatus) {
+        return HttpResponse.json({ detail: 'patch failed' }, { status: options.patchStatus })
+      }
+      return HttpResponse.json(documentMeta(row))
+    }),
+    http.delete(`${BASE}/v1/documents/${row.id}`, () => {
+      deleteCalls += 1
+      if (options.deleteStatus) {
+        return HttpResponse.json({ detail: 'delete failed' }, { status: options.deleteStatus })
+      }
+      return new HttpResponse(null, { status: 204 })
     }),
   )
 }
@@ -430,5 +533,186 @@ describe('VaultDocumentPage', () => {
     renderVault('/vault/missing')
     expect(await screen.findByText('Document not found')).toBeTruthy()
     expect(folderCalls).toBe(0)
+  })
+
+  it('renders owner detail with banner, metadata, version info, and actions', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: 'f1' })
+    useVaultHandlers([row], 1, [{ id: 'f1', name: 'Operations' }])
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    expect((await screen.findByTestId('access-banner')).textContent).toContain('Your document')
+    expect(screen.getByRole('heading', { name: row.title })).toBeTruthy()
+    expect(screen.getByText('You')).toBeTruthy()
+    expect(await screen.findByText('Operations')).toBeTruthy()
+    expect((await screen.findByTestId('version-info')).textContent).toContain(
+      '1 version · current v1 · 2.0 KB · application/pdf',
+    )
+    expect(screen.getByRole('button', { name: /download/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /new version/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /move folder/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^delete$/i })).toBeTruthy()
+    expect(versionCalls).toBe(1)
+  })
+
+  it('renders read only view for non owners', async () => {
+    const row = vaultRow({ is_owner: false, access: 'shared', owner_username: 'asmith' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    expect((await screen.findByTestId('access-banner')).textContent).toContain(
+      'Shared with you by asmith',
+    )
+    expect(screen.getByText('asmith')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /download/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /new version/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^delete$/i })).toBeNull()
+  })
+
+  it('shows clearance banner text with the session level', async () => {
+    const row = vaultRow({ is_owner: false, access: 'clearance' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    expect((await screen.findByTestId('access-banner')).textContent).toContain(
+      'Readable at your clearance (LVL 3)',
+    )
+  })
+
+  it('downloads content with a derived filename', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own', title: 'Report' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    const createObjectURL = vi.fn(() => 'blob:mock')
+    const revokeObjectURL = vi.fn()
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+    renderVault(`/vault/${row.id}`)
+
+    const button = await screen.findByRole('button', { name: /download/i })
+    await userEvent.click(button)
+    await waitFor(() => expect(contentCalls).toBe(1))
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalled())
+  })
+
+  it('shows the step up notice on step_up_required download', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row, {
+      contentStatus: 403,
+      contentDetail: { reason: 'step_up_required' },
+    })
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /download/i }))
+    expect(await screen.findByText(/step up verification/i)).toBeTruthy()
+  })
+
+  it('uploads a new version via multipart form', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    vi.mocked(createDocumentVersion).mockResolvedValue(documentMeta(row))
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /new version/i }))
+    const input = await screen.findByLabelText('File')
+    await userEvent.upload(input, new File(['bytes'], 'revision.pdf', { type: 'application/pdf' }))
+    await userEvent.click(screen.getByRole('button', { name: /upload version/i }))
+
+    await waitFor(() => expect(createDocumentVersion).toHaveBeenCalledTimes(1))
+    const [docId, payload] = vi.mocked(createDocumentVersion).mock.calls[0]
+    expect(docId).toBe(row.id)
+    expect(payload.file.name).toBe('revision.pdf')
+    expect(payload.title).toBe(row.title)
+    expect(payload.description).toBe(row.description)
+    expect(await screen.findByText('New version uploaded.')).toBeTruthy()
+  })
+
+  it('rejects a disallowed file type before upload', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    vi.mocked(createDocumentVersion).mockClear()
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /new version/i }))
+    const input = await screen.findByLabelText('File')
+    const permissive = userEvent.setup({ applyAccept: false })
+    await permissive.upload(
+      input,
+      new File(['x'], 'evil.exe', { type: 'application/x-msdownload' }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: /upload version/i }))
+
+    expect(await screen.findByText('This file type is not allowed.')).toBeTruthy()
+    expect(createDocumentVersion).not.toHaveBeenCalled()
+  })
+
+  it('moves the document to a folder via PATCH', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: null })
+    useVaultHandlers([row], 1, [{ id: 'f1', name: 'Operations' }])
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /move folder/i }))
+    const select = await screen.findByLabelText('Folder')
+    await userEvent.selectOptions(select, 'f1')
+    await userEvent.click(screen.getByRole('button', { name: /^move$/i }))
+
+    await waitFor(() => expect(patchCalls).toBe(1))
+    expect(patchBodies[0]).toEqual({ folder_id: 'f1' })
+    expect(await screen.findByText('Document moved.')).toBeTruthy()
+  })
+
+  it('sends folder_id null when moving to Unfiled', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: 'f1' })
+    useVaultHandlers([row], 1, [{ id: 'f1', name: 'Operations' }])
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /move folder/i }))
+    const select = await screen.findByLabelText('Folder')
+    await userEvent.selectOptions(select, 'none')
+    await userEvent.click(screen.getByRole('button', { name: /^move$/i }))
+
+    await waitFor(() => expect(patchCalls).toBe(1))
+    expect(patchBodies[0]).toEqual({ folder_id: null })
+  })
+
+  it('deletes the document and navigates back to the vault', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /^delete$/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /delete permanently/i }))
+
+    await waitFor(() => expect(deleteCalls).toBe(1))
+    expect((await screen.findByTestId('location')).textContent).toContain('/vault')
+  })
+
+  it('flips to not found when an action returns 404', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row, { patchStatus: 404 })
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /move folder/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /^move$/i }))
+
+    expect(await screen.findByText('Document not found')).toBeTruthy()
+  })
+
+  it('shows an inline error when the versions query fails', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row, { versionsStatus: 500 })
+    renderVault(`/vault/${row.id}`)
+
+    expect(await screen.findByText('Version info unavailable')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: row.title })).toBeTruthy()
   })
 })

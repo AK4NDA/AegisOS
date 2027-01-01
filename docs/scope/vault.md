@@ -27,12 +27,12 @@ The officer experience, the heart of the product. Browse everything readable, op
 **Done when:** owner sees all actions and non-owner sees read only; delete requires explicit confirmation; forbidden and missing documents render identically; no rename or description edit is offered.
 
 - [x] Design it (spec): `/architect document detail & actions`
-- spec [0008](../specs/0008-document-detail-actions/index.md) · code in `src/routes/vault.tsx`, `src/infrastructure/api/vault.ts`
-- [ ] Build it: `/develop document detail & actions`
-  - [ ] Data layer: document API functions (versions list, content download, create version, move, delete), query keys, shared validation constants (AC-1, AC-3, AC-8)
-  - [ ] Read view: stacked detail card with access banner, header, metadata grid, version info, loading and not found states (AC-1 through AC-5)
-  - [ ] Owner actions: Download with step up notice, New version dialog, Move folder picker (AC-6 through AC-9)
-  - [ ] Delete confirmation, post action navigation, query invalidation, stale document handling (AC-10 through AC-12)
+- spec [0008](../specs/0008-document-detail-actions/index.md) · code in `src/routes/vault-document.tsx`, `src/infrastructure/api/vault.ts`
+- [x] Build it: `/develop document detail & actions`
+  - [x] Data layer: document API functions (versions list, content download, create version, move, delete), query keys, shared validation constants (AC-1, AC-3, AC-8)
+  - [x] Read view: stacked detail card with access banner, header, metadata grid, version info, loading and not found states (AC-1 through AC-5)
+  - [x] Owner actions: Download with step up notice, New version dialog, Move folder picker (AC-6 through AC-9)
+  - [x] Delete confirmation, post action navigation, query invalidation, stale document handling (AC-10 through AC-12)
 - [ ] Verify it: `/check verify document detail & actions`
 - [ ] Test it: `/test document detail & actions`
 - [ ] Review it (fresh model): `/check review document detail & actions`
