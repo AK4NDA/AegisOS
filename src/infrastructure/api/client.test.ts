@@ -38,6 +38,7 @@ describe('api client', () => {
     expect(result.username).toBe('officer')
     const init = fetchSpy.mock.calls[0]?.[1] as RequestInit
     expect(init.credentials).toBe('include')
+    expect(init.signal).toBeInstanceOf(AbortSignal)
     fetchSpy.mockRestore()
   })
 

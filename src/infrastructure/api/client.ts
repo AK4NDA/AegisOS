@@ -4,6 +4,9 @@ import { ApiError, type ErrorDetail } from './types'
 
 let apiBaseUrl: string | null = null
 
+const REQUEST_TIMEOUT_MS = 30_000
+const TRANSFER_TIMEOUT_MS = 120_000
+
 export function apiUrl(path: string): string {
   apiBaseUrl ??= loadConfig().apiBaseUrl
   return `${apiBaseUrl}${path}`
@@ -36,14 +39,35 @@ async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, detail)
 }
 
-async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+function isTimeout(cause: unknown): boolean {
+  return (
+    typeof cause === 'object' &&
+    cause !== null &&
+    (cause as { name?: unknown }).name === 'TimeoutError'
+  )
+}
+
+function networkError(cause: unknown): ApiError {
+  const error = new ApiError(0, isTimeout(cause) ? 'Request timed out' : 'Network request failed', {
+    cause,
+  })
+  dispatchApiError(error)
+  return error
+}
+
+async function request<T>(
+  path: string,
+  options?: RequestOptions,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<T> {
   let res: Response
   try {
-    res = await fetch(apiUrl(path), buildInit(options))
+    res = await fetch(apiUrl(path), {
+      ...buildInit(options),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
   } catch (cause) {
-    const error = new ApiError(0, 'Network request failed', { cause })
-    dispatchApiError(error)
-    throw error
+    throw networkError(cause)
   }
   if (!res.ok) {
     const error = await toApiError(res)
@@ -76,11 +100,12 @@ export async function apiRequestBlob(
 ): Promise<{ blob: Blob; headers: Headers }> {
   let res: Response
   try {
-    res = await fetch(apiUrl(path), buildInit(options))
+    res = await fetch(apiUrl(path), {
+      ...buildInit(options),
+      signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS),
+    })
   } catch (cause) {
-    const error = new ApiError(0, 'Network request failed', { cause })
-    dispatchApiError(error)
-    throw error
+    throw networkError(cause)
   }
   if (!res.ok) {
     const error = await toApiError(res)
@@ -91,5 +116,5 @@ export async function apiRequestBlob(
 }
 
 export function apiUpload<T>(path: string, formData: FormData): Promise<T> {
-  return request<T>(path, { method: 'POST', body: formData })
+  return request<T>(path, { method: 'POST', body: formData }, TRANSFER_TIMEOUT_MS)
 }
