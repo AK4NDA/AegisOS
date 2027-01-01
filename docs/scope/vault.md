@@ -33,7 +33,7 @@ The officer experience, the heart of the product. Browse everything readable, op
   - [x] Read view: stacked detail card with access banner, header, metadata grid, version info, loading and not found states (AC-1 through AC-5)
   - [x] Owner actions: Download with step up notice, New version dialog, Move folder picker (AC-6 through AC-9)
   - [x] Delete confirmation, post action navigation, query invalidation, stale document handling (AC-10 through AC-12)
-- [ ] Verify it: `/check verify document detail & actions`
+- [x] Verify it: `/check verify document detail & actions`
 - [ ] Test it: `/test document detail & actions`
 - [ ] Review it (fresh model): `/check review document detail & actions`
 - [ ] Document it: `/document document detail & actions`
