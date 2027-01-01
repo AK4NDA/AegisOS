@@ -15,7 +15,6 @@ import {
 } from '../routes/previews'
 import { AppShell, PlaceholderPage } from '../routes/shell'
 import { VaultDesktopSession } from '../routes/vault'
-import { VaultDocumentPage } from '../routes/vault-document'
 
 const Gallery = lazy(() => import('../routes/gallery').then((m) => ({ default: m.Gallery })))
 
@@ -71,6 +70,14 @@ export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
       ),
     },
     {
+      path: '/vault/:id',
+      element: (
+        <RequireRole>
+          <VaultDesktopSession />
+        </RequireRole>
+      ),
+    },
+    {
       path: '/',
       element: (
         <RequireAuth>
@@ -78,14 +85,6 @@ export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
         </RequireAuth>
       ),
       children: [
-        {
-          path: 'vault/:id',
-          element: (
-            <RequireRole>
-              <VaultDocumentPage />
-            </RequireRole>
-          ),
-        },
         {
           path: '*',
           element: (
