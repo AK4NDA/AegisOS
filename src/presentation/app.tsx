@@ -62,15 +62,7 @@ export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
         ]
       : []),
     {
-      path: '/vault',
-      element: (
-        <RequireRole>
-          <VaultDesktopSession />
-        </RequireRole>
-      ),
-    },
-    {
-      path: '/vault/:id',
+      path: '/vault/*',
       element: (
         <RequireRole>
           <VaultDesktopSession />

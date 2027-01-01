@@ -378,8 +378,9 @@ function DeleteDialog({
   )
 }
 
-export function VaultDocumentPage() {
-  const { id } = useParams()
+export function VaultDocumentPage({ documentId }: { documentId?: string }) {
+  const { id: routeId } = useParams()
+  const id = documentId ?? routeId
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()

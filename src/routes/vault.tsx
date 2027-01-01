@@ -483,7 +483,7 @@ export function VaultDesktop({
   const navigate = useNavigate()
   const location = useLocation()
   const params = useParams()
-  const documentId = params.id ?? null
+  const documentId = params['*'] || null
   const stateDoc = (location.state as { doc?: VaultRow } | null)?.doc ?? null
   const documentMode = documentId !== null
   const documentRowQuery = useQuery({
@@ -1385,7 +1385,7 @@ export function VaultDesktop({
               {/* Window Body: document viewer or file explorer */}
               {documentMode ? (
                 <main className="min-h-0 flex-1 overflow-y-auto bg-surface">
-                  <VaultDocumentPage />
+                  <VaultDocumentPage documentId={documentId ?? undefined} />
                 </main>
               ) : (
                 <div className="grid min-h-0 flex-1 grid-cols-[1fr_340px]">
