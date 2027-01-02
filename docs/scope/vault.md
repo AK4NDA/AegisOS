@@ -34,7 +34,7 @@ The officer experience, the heart of the product. Browse everything readable, op
   - [x] Owner actions: Download with step up notice, New version dialog, Move folder picker (AC-6 through AC-9)
   - [x] Delete confirmation, post action navigation, query invalidation, stale document handling (AC-10 through AC-12)
 - [x] Verify it: `/check verify document detail & actions`
-- [ ] Test it: `/test document detail & actions`
+- [x] Test it: `/test document detail & actions`
 - [ ] Review it (fresh model): `/check review document detail & actions`
 - [ ] Document it: `/document document detail & actions`
 

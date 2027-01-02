@@ -88,6 +88,18 @@ describe('api client', () => {
     const error = (await apiGet('/down').catch((e: unknown) => e)) as ApiError
     expect(error).toBeInstanceOf(ApiError)
     expect(error.status).toBe(0)
+    expect(error.detail).toBe('Network request failed')
+  })
+
+  it('maps a request timeout to a status 0 ApiError', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new DOMException('The operation timed out.', 'TimeoutError'))
+    const error = (await apiGet('/auth/me').catch((e: unknown) => e)) as ApiError
+    fetchSpy.mockRestore()
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(0)
+    expect(error.detail).toBe('Request timed out')
   })
 
   it('sends JSON bodies with content type', async () => {

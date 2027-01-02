@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   accessLabel,
+  extensionForMime,
+  formatFileSize,
   formatVaultTimestamp,
   parseVaultBrowseState,
   serializeVaultBrowseState,
@@ -102,5 +104,30 @@ describe('formatVaultTimestamp', () => {
 
   it('returns the raw string when unparseable', () => {
     expect(formatVaultTimestamp('not-a-date')).toBe('not-a-date')
+  })
+})
+
+describe('formatFileSize', () => {
+  it('formats bytes, kilobytes, and megabytes', () => {
+    expect(formatFileSize(512)).toBe('512 B')
+    expect(formatFileSize(2048)).toBe('2.0 KB')
+    expect(formatFileSize(1.5 * 1024 * 1024)).toBe('1.5 MB')
+  })
+
+  it('returns Unknown size for invalid or negative values', () => {
+    expect(formatFileSize(Number.NaN)).toBe('Unknown size')
+    expect(formatFileSize(-5)).toBe('Unknown size')
+  })
+})
+
+describe('extensionForMime', () => {
+  it('maps known mime types case insensitively', () => {
+    expect(extensionForMime('application/pdf')).toBe('pdf')
+    expect(extensionForMime('IMAGE/JPEG')).toBe('jpg')
+    expect(extensionForMime('text/markdown')).toBe('md')
+  })
+
+  it('returns an empty string for unknown mime types', () => {
+    expect(extensionForMime('application/x-unknown')).toBe('')
   })
 })

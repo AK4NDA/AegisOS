@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'react-router'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../infrastructure/query-client'
 import type { VaultRow, VersionMeta } from '../infrastructure/api/vault'
-import { createDocumentVersion } from '../infrastructure/api/vault'
+import { createDocumentVersion, MAX_DOCUMENT_BYTES } from '../infrastructure/api/vault'
 import { VaultDesktop } from './vault'
 import { VaultDocumentPage } from './vault-document'
 
@@ -191,7 +191,7 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname + location.search}</output>
 }
 
-function renderVault(entry = '/vault?view=my', ui?: React.ReactElement) {
+function renderVault(entry: InitialEntry = '/vault?view=my', ui?: React.ReactElement) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={[entry]}>
@@ -487,7 +487,9 @@ describe('VaultDesktop browse view', () => {
   })
 
   it('loads the document detail by id without router state', async () => {
-    useVaultHandlers([vaultRow({ id: 'v9', title: 'Direct_Link.pdf' })], 1)
+    const row = vaultRow({ id: 'v9', title: 'Direct_Link.pdf' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
     renderVault('/vault/v9')
     expect(await screen.findByRole('heading', { name: 'Direct_Link.pdf' })).toBeTruthy()
     expect(screen.getByText('CONFIDENTIAL')).toBeTruthy()
@@ -495,7 +497,9 @@ describe('VaultDesktop browse view', () => {
 
   it('opens the document detail page from the inspector', async () => {
     const user_ = userEvent.setup()
-    useVaultHandlers([vaultRow({ id: 'v1', title: 'Quarterly_Brief.pdf' })], 1)
+    const row = vaultRow({ id: 'v1', title: 'Quarterly_Brief.pdf' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
     renderVault('/vault')
     await user_.click(await screen.findByText('Quarterly_Brief.pdf'))
     await user_.click(await screen.findByRole('button', { name: 'Open' }))
@@ -588,12 +592,84 @@ describe('VaultDocumentPage', () => {
     const createObjectURL = vi.fn(() => 'blob:mock')
     const revokeObjectURL = vi.fn()
     Object.assign(URL, { createObjectURL, revokeObjectURL })
+    let downloadedName: string | null = null
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadedName = this.download
+      })
     renderVault(`/vault/${row.id}`)
 
     const button = await screen.findByRole('button', { name: /download/i })
     await userEvent.click(button)
     await waitFor(() => expect(contentCalls).toBe(1))
-    await waitFor(() => expect(createObjectURL).toHaveBeenCalled())
+    await waitFor(() => expect(downloadedName).toBe('Report.pdf'))
+    clickSpy.mockRestore()
+  })
+
+  it('keeps an existing extension and strips unsafe characters from the download name', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own', title: 'Q1: Report?.pdf' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:mock'),
+      revokeObjectURL: vi.fn(),
+    })
+    let downloadedName: string | null = null
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadedName = this.download
+      })
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /download/i }))
+    await waitFor(() => expect(downloadedName).toBe('Q1 Report.pdf'))
+    clickSpy.mockRestore()
+  })
+
+  it('falls back to a generated filename when the title sanitizes to nothing', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own', title: '///' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:mock'),
+      revokeObjectURL: vi.fn(),
+    })
+    let downloadedName: string | null = null
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadedName = this.download
+      })
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /download/i }))
+    await waitFor(() => expect(downloadedName).toBe(`document-${row.id}.pdf`))
+    clickSpy.mockRestore()
+  })
+
+  it('omits the extension when the current version mime type is unknown', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own', title: 'Report' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row, {
+      versions: [{ ...DEFAULT_VERSION, mime_type: 'application/x-unknown' }],
+    })
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:mock'),
+      revokeObjectURL: vi.fn(),
+    })
+    let downloadedName: string | null = null
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadedName = this.download
+      })
+    renderVault(`/vault/${row.id}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: /download/i }))
+    await waitFor(() => expect(downloadedName).toBe('Report'))
+    clickSpy.mockRestore()
   })
 
   it('shows the step up notice on step_up_required download', async () => {
@@ -688,7 +764,10 @@ describe('VaultDocumentPage', () => {
     renderVault(`/vault/${row.id}`)
 
     await userEvent.click(await screen.findByRole('button', { name: /^delete$/i }))
-    await userEvent.click(await screen.findByRole('button', { name: /delete permanently/i }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/cannot be undone/i)).toBeTruthy()
+    expect(within(dialog).getByText(/audit log/i)).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('button', { name: /delete permanently/i }))
 
     await waitFor(() => expect(deleteCalls).toBe(1))
     expect((await screen.findByTestId('location')).textContent).toContain('/vault')
@@ -714,5 +793,233 @@ describe('VaultDocumentPage', () => {
 
     expect(await screen.findByText('Version info unavailable')).toBeTruthy()
     expect(screen.getByRole('heading', { name: row.title })).toBeTruthy()
+  })
+
+  it('shows No versions when the document has no versions', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row, { versions: [] })
+    renderVault(`/vault/${row.id}`)
+
+    expect((await screen.findByTestId('version-info')).textContent).toBe('No versions')
+  })
+
+  it('degrades to Unknown size and Unknown type for empty version values', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    server.use(
+      http.get(`${BASE}/v1/documents/${row.id}/versions`, () =>
+        HttpResponse.json({
+          versions: [
+            {
+              version_number: 2,
+              classification: 3,
+              size_bytes: null,
+              mime_type: '',
+              created_by: 'u2',
+              created_at: '2026-12-01T10:00:00Z',
+              is_current: true,
+            },
+          ],
+        }),
+      ),
+    )
+    renderVault(`/vault/${row.id}`)
+
+    const info = await screen.findByTestId('version-info')
+    expect(info.textContent).toContain('current v2')
+    expect(info.textContent).toContain('Unknown size')
+    expect(info.textContent).toContain('Unknown type')
+  })
+
+  it('requires a file before submitting a new version', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    vi.mocked(createDocumentVersion).mockClear()
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /new version/i }))
+    await user_.click(await screen.findByRole('button', { name: /upload version/i }))
+
+    expect(await screen.findByText('Choose a file to upload.')).toBeTruthy()
+    expect(createDocumentVersion).not.toHaveBeenCalled()
+  })
+
+  it('rejects an oversized file before upload', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    vi.mocked(createDocumentVersion).mockClear()
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /new version/i }))
+    const input = await screen.findByLabelText('File')
+    const big = new File(['x'], 'big.pdf', { type: 'application/pdf' })
+    Object.defineProperty(big, 'size', { value: MAX_DOCUMENT_BYTES + 1 })
+    await user_.upload(input, big)
+    await user_.click(screen.getByRole('button', { name: /upload version/i }))
+
+    expect(await screen.findByText('The file is too large. The limit is 25 MB.')).toBeTruthy()
+    expect(createDocumentVersion).not.toHaveBeenCalled()
+  })
+
+  it('omits blank title and description so existing values persist', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    vi.mocked(createDocumentVersion).mockResolvedValue(documentMeta(row))
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /new version/i }))
+    await user_.clear(await screen.findByLabelText('Title (optional)'))
+    await user_.clear(await screen.findByLabelText('Description (optional)'))
+    await user_.upload(await screen.findByLabelText('File'), new File(['b'], 'r.pdf', { type: 'application/pdf' }))
+    await user_.click(screen.getByRole('button', { name: /upload version/i }))
+
+    await waitFor(() => expect(createDocumentVersion).toHaveBeenCalledTimes(1))
+    const [, payload] = vi.mocked(createDocumentVersion).mock.calls[0]
+    expect(payload.title).toBeUndefined()
+    expect(payload.description).toBeUndefined()
+  })
+
+  it('defaults the folder picker to the current folder', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: 'f1' })
+    useVaultHandlers([row], 1, [
+      { id: 'f1', name: 'Operations' },
+      { id: 'f2', name: 'Archive' },
+    ])
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /move folder/i }))
+    const select = (await screen.findByLabelText('Folder')) as HTMLSelectElement
+    expect(select.value).toBe('f1')
+  })
+
+  it('defaults the folder picker to Unfiled when the current folder is not listed', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: 'gone' })
+    useVaultHandlers([row], 1, [{ id: 'f1', name: 'Operations' }])
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /move folder/i }))
+    const select = (await screen.findByLabelText('Folder')) as HTMLSelectElement
+    expect(select.value).toBe('none')
+  })
+
+  it('shows an inline error when the document lookup fails and recovers on retry', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    let fail = true
+    server.use(
+      http.get(`${BASE}/v1/vault`, () => {
+        if (fail) return HttpResponse.json({ detail: 'boom' }, { status: 500 })
+        return HttpResponse.json({ documents: [row], total: 1, limit: 100, offset: 0 })
+      }),
+    )
+    renderVault(`/vault/${row.id}`)
+
+    expect(await screen.findByText('The document could not be loaded.')).toBeTruthy()
+    expect(screen.queryByText('Document not found')).toBeNull()
+    fail = false
+    await user_.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('heading', { name: row.title })).toBeTruthy()
+  })
+
+  it('ignores router state whose document id does not match the route', async () => {
+    const row = vaultRow({ id: 'v1', title: 'Real_Row.pdf' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderVault({
+      pathname: '/vault/v1',
+      state: { doc: vaultRow({ id: 'other', title: 'Wrong_State.pdf' }) },
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Real_Row.pdf' })).toBeTruthy()
+    expect(screen.queryByText('Wrong_State.pdf')).toBeNull()
+  })
+
+  it('offers no rename, preview, or share controls', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderVault(`/vault/${row.id}`)
+
+    await screen.findByRole('heading', { name: row.title })
+    expect(screen.queryByRole('button', { name: /rename/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /share/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /preview/i })).toBeNull()
+  })
+
+  it('shows an inline error when a mutation fails', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: null })
+    useVaultHandlers([row], 1, [{ id: 'f1', name: 'Operations' }])
+    useDocumentHandlers(row, { patchStatus: 422 })
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /move folder/i }))
+    await user_.click(await screen.findByRole('button', { name: /^move$/i }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Check the entered values and try again.')
+  })
+})
+
+describe('VaultDesktop document mode', () => {
+  function renderDesktopDocument(entry: string) {
+    return render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={[entry]}>
+          <Routes>
+            <Route
+              path="/vault/*"
+              element={
+                <>
+                  <VaultDesktop />
+                  <LocationProbe />
+                </>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+  }
+
+  it('keeps the desktop chrome around the document and returns to browse', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ id: 'v1', is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderDesktopDocument('/vault/v1')
+
+    expect(
+      (await screen.findAllByRole('heading', { name: row.title })).length,
+    ).toBeGreaterThan(0)
+    expect(screen.getByText('OWNER ACCESS · FULL CONTROL')).toBeTruthy()
+
+    await user_.click(screen.getByRole('button', { name: /back to documents/i }))
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe('/vault'),
+    )
+  })
+
+  it('shows the read only badge for documents the officer does not own', async () => {
+    const row = vaultRow({ id: 'v1', is_owner: false, access: 'shared' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderDesktopDocument('/vault/v1')
+
+    expect(await screen.findByText('READ ONLY')).toBeTruthy()
   })
 })
