@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { createQueryClient } from '../infrastructure/query-client'
 import type { VaultRow, VersionMeta } from '../infrastructure/api/vault'
 import { createDocumentVersion, MAX_DOCUMENT_BYTES } from '../infrastructure/api/vault'
+import { ApiError } from '../infrastructure/api/types'
 import { VaultDesktop } from './vault'
 import { VaultDocumentPage } from './vault-document'
 
@@ -140,6 +141,7 @@ function useDocumentHandlers(
     contentStatus?: number
     contentDetail?: unknown
     patchStatus?: number
+    patchDetail?: unknown
     deleteStatus?: number
   } = {},
 ) {
@@ -172,7 +174,10 @@ function useDocumentHandlers(
       patchCalls += 1
       patchBodies.push(await request.json())
       if (options.patchStatus) {
-        return HttpResponse.json({ detail: 'patch failed' }, { status: options.patchStatus })
+        return HttpResponse.json(
+          { detail: options.patchDetail ?? 'patch failed' },
+          { status: options.patchStatus },
+        )
       }
       return HttpResponse.json(documentMeta(row))
     }),
@@ -593,11 +598,11 @@ describe('VaultDocumentPage', () => {
     const revokeObjectURL = vi.fn()
     Object.assign(URL, { createObjectURL, revokeObjectURL })
     let downloadedName: string | null = null
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        downloadedName = this.download
-      })
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloadedName = this.download
+    })
     renderVault(`/vault/${row.id}`)
 
     const button = await screen.findByRole('button', { name: /download/i })
@@ -616,11 +621,11 @@ describe('VaultDocumentPage', () => {
       revokeObjectURL: vi.fn(),
     })
     let downloadedName: string | null = null
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        downloadedName = this.download
-      })
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloadedName = this.download
+    })
     renderVault(`/vault/${row.id}`)
 
     await userEvent.click(await screen.findByRole('button', { name: /download/i }))
@@ -637,11 +642,11 @@ describe('VaultDocumentPage', () => {
       revokeObjectURL: vi.fn(),
     })
     let downloadedName: string | null = null
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        downloadedName = this.download
-      })
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloadedName = this.download
+    })
     renderVault(`/vault/${row.id}`)
 
     await userEvent.click(await screen.findByRole('button', { name: /download/i }))
@@ -660,11 +665,11 @@ describe('VaultDocumentPage', () => {
       revokeObjectURL: vi.fn(),
     })
     let downloadedName: string | null = null
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        downloadedName = this.download
-      })
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloadedName = this.download
+    })
     renderVault(`/vault/${row.id}`)
 
     await userEvent.click(await screen.findByRole('button', { name: /download/i }))
@@ -740,6 +745,7 @@ describe('VaultDocumentPage', () => {
     await waitFor(() => expect(patchCalls).toBe(1))
     expect(patchBodies[0]).toEqual({ folder_id: 'f1' })
     expect(await screen.findByText('Document moved.')).toBeTruthy()
+    await waitFor(() => expect(folderCalls).toBeGreaterThan(1))
   })
 
   it('sends folder_id null when moving to Unfiled', async () => {
@@ -878,13 +884,36 @@ describe('VaultDocumentPage', () => {
     await user_.click(await screen.findByRole('button', { name: /new version/i }))
     await user_.clear(await screen.findByLabelText('Title (optional)'))
     await user_.clear(await screen.findByLabelText('Description (optional)'))
-    await user_.upload(await screen.findByLabelText('File'), new File(['b'], 'r.pdf', { type: 'application/pdf' }))
+    await user_.upload(
+      await screen.findByLabelText('File'),
+      new File(['b'], 'r.pdf', { type: 'application/pdf' }),
+    )
     await user_.click(screen.getByRole('button', { name: /upload version/i }))
 
     await waitFor(() => expect(createDocumentVersion).toHaveBeenCalledTimes(1))
     const [, payload] = vi.mocked(createDocumentVersion).mock.calls[0]
     expect(payload.title).toBeUndefined()
     expect(payload.description).toBeUndefined()
+  })
+
+  it('maps a 422 field error into the new version dialog', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    vi.mocked(createDocumentVersion).mockRejectedValue(
+      new ApiError(422, [{ loc: ['body', 'title'], msg: 'title already in use' }]),
+    )
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /new version/i }))
+    await user_.upload(
+      await screen.findByLabelText('File'),
+      new File(['b'], 'r.pdf', { type: 'application/pdf' }),
+    )
+    await user_.click(screen.getByRole('button', { name: /upload version/i }))
+
+    expect(await screen.findByText('title already in use')).toBeTruthy()
   })
 
   it('defaults the folder picker to the current folder', async () => {
@@ -973,6 +1002,50 @@ describe('VaultDocumentPage', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Check the entered values and try again.')
   })
+
+  it('maps a 422 field error list into the move dialog', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: null })
+    useVaultHandlers([row], 1, [{ id: 'f1', name: 'Operations' }])
+    useDocumentHandlers(row, {
+      patchStatus: 422,
+      patchDetail: [{ loc: ['body', 'folder_id'], msg: 'folder does not exist' }],
+    })
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /move folder/i }))
+    await user_.click(await screen.findByRole('button', { name: /^move$/i }))
+
+    expect(await screen.findByText('folder does not exist')).toBeTruthy()
+  })
+
+  it('clears the dialog error when the dialog is closed', async () => {
+    const user_ = userEvent.setup()
+    const row = vaultRow({ is_owner: true, access: 'own', folder_id: null })
+    useVaultHandlers([row], 1, [{ id: 'f1', name: 'Operations' }])
+    useDocumentHandlers(row, { patchStatus: 500 })
+    renderVault(`/vault/${row.id}`)
+
+    await user_.click(await screen.findByRole('button', { name: /move folder/i }))
+    await user_.click(await screen.findByRole('button', { name: /^move$/i }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+
+    await user_.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it('disables the move action when the folders query fails', async () => {
+    const row = vaultRow({ is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    server.use(
+      http.get(`${BASE}/v1/folders`, () => HttpResponse.json({ detail: 'nope' }, { status: 500 })),
+    )
+    renderVault(`/vault/${row.id}`)
+
+    const moveButton = await screen.findByRole('button', { name: /move folder/i })
+    await waitFor(() => expect((moveButton as HTMLButtonElement).disabled).toBe(true))
+  })
 })
 
 describe('VaultDesktop document mode', () => {
@@ -1003,15 +1076,11 @@ describe('VaultDesktop document mode', () => {
     useDocumentHandlers(row)
     renderDesktopDocument('/vault/v1')
 
-    expect(
-      (await screen.findAllByRole('heading', { name: row.title })).length,
-    ).toBeGreaterThan(0)
+    expect((await screen.findAllByRole('heading', { name: row.title })).length).toBeGreaterThan(0)
     expect(screen.getByText('OWNER ACCESS · FULL CONTROL')).toBeTruthy()
 
     await user_.click(screen.getByRole('button', { name: /back to documents/i }))
-    await waitFor(() =>
-      expect(screen.getByTestId('location').textContent).toBe('/vault'),
-    )
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/vault'))
   })
 
   it('shows the read only badge for documents the officer does not own', async () => {
@@ -1021,5 +1090,16 @@ describe('VaultDesktop document mode', () => {
     renderDesktopDocument('/vault/v1')
 
     expect(await screen.findByText('READ ONLY')).toBeTruthy()
+  })
+
+  it('does not fire the browse list query while in document mode', async () => {
+    const row = vaultRow({ id: 'v1', is_owner: true, access: 'own' })
+    useVaultHandlers([row], 1)
+    useDocumentHandlers(row)
+    renderDesktopDocument('/vault/v1')
+
+    await screen.findAllByRole('heading', { name: row.title })
+    await waitFor(() => expect(vaultCalls).toBeGreaterThan(0))
+    expect(vaultRequestUrls.every((url) => url.includes('limit=100'))).toBe(true)
   })
 })

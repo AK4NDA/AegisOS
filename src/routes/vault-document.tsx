@@ -8,6 +8,7 @@ import { useSession } from '../presentation/session'
 import { cn } from '../lib/utils'
 import { classificationFor } from '../lib/classification'
 import { ApiError } from '../infrastructure/api/types'
+import { fieldErrorsFrom, hasFieldErrors } from '../infrastructure/api/errors'
 import { queryKeys, invalidateByPrefix } from '../infrastructure/query-client'
 import {
   createDocumentVersion,
@@ -27,7 +28,13 @@ import {
 } from '../infrastructure/api/vault'
 import { ErrorBanner } from '../components/ui/error-banner'
 import { Skeleton } from '../components/ui/skeleton'
-import { accessLabel, extensionForMime, formatFileSize, formatVaultTimestamp } from './vault-browse'
+import {
+  accessLabel,
+  extensionForMime,
+  formatFileSize,
+  formatVaultTimestamp,
+  hasKnownExtension,
+} from './vault-browse'
 
 type PendingAction = 'download' | 'version' | 'move' | 'delete' | null
 
@@ -43,7 +50,11 @@ function describeActionError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 413) return 'The file is too large. The limit is 25 MB.'
     if (error.status === 415) return 'This file type is not allowed.'
-    if (error.status === 422) return 'Check the entered values and try again.'
+    if (error.status === 422) {
+      return Object.keys(fieldErrorsFrom(error)).length > 0
+        ? ''
+        : 'Check the entered values and try again.'
+    }
     if (error.status === 429) {
       return error.retryAfterSeconds
         ? `Too many attempts. Try again in ${error.retryAfterSeconds}s.`
@@ -62,7 +73,7 @@ function sanitizeFilename(title: string, id: string): string {
 function downloadFilename(doc: VaultRow, mimeType: string | null): string {
   const base = sanitizeFilename(doc.title, doc.id)
   const ext = mimeType ? extensionForMime(mimeType) : ''
-  if (!ext || /\.[A-Za-z0-9]{1,8}$/.test(base)) return base
+  if (!ext || hasKnownExtension(base)) return base
   return `${base}.${ext}`
 }
 
@@ -153,6 +164,7 @@ function NewVersionDialog({
   onSubmit,
   pending,
   error,
+  fieldErrors,
 }: {
   doc: VaultRow
   open: boolean
@@ -160,6 +172,7 @@ function NewVersionDialog({
   onSubmit: (input: { file: File; title?: string; description?: string }) => Promise<void>
   pending: boolean
   error: string | null
+  fieldErrors?: Record<string, string>
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [title, setTitle] = useState(doc.title)
@@ -217,6 +230,9 @@ function NewVersionDialog({
             className="font-body text-body-md text-on-surface file:mr-gutter-sm file:rounded-sm file:border file:border-outline-variant file:bg-surface-container-high file:px-gutter-sm file:py-gutter-xs file:font-label file:text-label-md file:text-on-surface"
           />
           {errors.file && <p className="font-body text-body-sm text-error">{errors.file}</p>}
+          {!errors.file && fieldErrors?.file && (
+            <p className="font-body text-body-sm text-error">{fieldErrors.file}</p>
+          )}
         </div>
         <div className="flex flex-col gap-gutter-xs">
           <label htmlFor="version-title" className={labelClass}>
@@ -231,6 +247,9 @@ function NewVersionDialog({
             className={inputClass}
           />
           {errors.title && <p className="font-body text-body-sm text-error">{errors.title}</p>}
+          {!errors.title && fieldErrors?.title && (
+            <p className="font-body text-body-sm text-error">{fieldErrors.title}</p>
+          )}
         </div>
         <div className="flex flex-col gap-gutter-xs">
           <label htmlFor="version-description" className={labelClass}>
@@ -247,8 +266,19 @@ function NewVersionDialog({
           {errors.description && (
             <p className="font-body text-body-sm text-error">{errors.description}</p>
           )}
+          {!errors.description && fieldErrors?.description && (
+            <p className="font-body text-body-sm text-error">{fieldErrors.description}</p>
+          )}
         </div>
         <DialogError error={error} />
+        {fieldErrors &&
+          Object.entries(fieldErrors)
+            .filter(([key]) => !['file', 'title', 'description'].includes(key))
+            .map(([key, message]) => (
+              <p key={key} role="alert" className="font-body text-body-sm text-error">
+                {message}
+              </p>
+            ))}
         <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
           <button
             type="button"
@@ -274,6 +304,7 @@ function MoveFolderDialog({
   onSubmit,
   pending,
   error,
+  fieldErrors,
 }: {
   doc: VaultRow
   folders: { id: string; name: string }[]
@@ -282,6 +313,7 @@ function MoveFolderDialog({
   onSubmit: (folderId: string | null) => Promise<void>
   pending: boolean
   error: string | null
+  fieldErrors?: Record<string, string>
 }) {
   const currentInList = doc.folder_id !== null && folders.some((f) => f.id === doc.folder_id)
   const [selected, setSelected] = useState<string>(
@@ -308,6 +340,15 @@ function MoveFolderDialog({
           ))}
         </select>
       </div>
+      {fieldErrors && Object.keys(fieldErrors).length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {Object.values(fieldErrors).map((message) => (
+            <li key={message} role="alert" className="font-body text-body-sm text-error">
+              {message}
+            </li>
+          ))}
+        </ul>
+      )}
       <DialogError error={error} />
       <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
         <button type="button" onClick={() => onOpenChange(false)} className={secondaryButtonClass}>
@@ -378,7 +419,13 @@ function DeleteDialog({
   )
 }
 
-export function VaultDocumentPage({ documentId }: { documentId?: string }) {
+export function VaultDocumentPage({
+  documentId,
+  documentPathPrefix = '/vault',
+}: {
+  documentId?: string
+  documentPathPrefix?: string
+}) {
   const { id: routeId } = useParams()
   const id = documentId ?? routeId
   const location = useLocation()
@@ -390,7 +437,7 @@ export function VaultDocumentPage({ documentId }: { documentId?: string }) {
   const rowQuery = useQuery({
     queryKey: queryKeys.vaultRow(id ?? ''),
     queryFn: () => findVaultRow(id ?? ''),
-    enabled: !!id,
+    enabled: !!id && !stateDoc,
   })
   const resolved = rowQuery.data !== undefined ? rowQuery.data : stateDoc
   const [docPatch, setDocPatch] = useState<{ id: string; patch: Partial<VaultRow> } | null>(null)
@@ -399,6 +446,7 @@ export function VaultDocumentPage({ documentId }: { documentId?: string }) {
   const [gone, setGone] = useState(false)
   const [pending, setPending] = useState<PendingAction>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [stepUpNotice, setStepUpNotice] = useState(false)
   const [actionNotice, setActionNotice] = useState<string | null>(null)
   const [versionDialogOpen, setVersionDialogOpen] = useState(false)
@@ -431,23 +479,38 @@ export function VaultDocumentPage({ documentId }: { documentId?: string }) {
   const invalidateDocument = () => {
     void invalidateByPrefix(queryClient, ['vault'])
     void invalidateByPrefix(queryClient, ['documents'])
+    void invalidateByPrefix(queryClient, ['folders'])
   }
 
-  const runAction = async (action: Exclude<PendingAction, null>, fn: () => Promise<void>) => {
+  const runAction = async (
+    action: Exclude<PendingAction, null>,
+    fn: () => Promise<void>,
+  ): Promise<unknown> => {
     setPending(action)
     setActionError(null)
+    setFieldErrors({})
     setStepUpNotice(false)
     setActionNotice(null)
     try {
       await fn()
+      return null
     } catch (error) {
       if (isGoneError(error)) {
         setGone(true)
       } else {
         setActionError(describeActionError(error))
       }
+      return error
     } finally {
       setPending(null)
+    }
+  }
+
+  const closeDialog = (setter: (open: boolean) => void) => (open: boolean) => {
+    setter(open)
+    if (!open) {
+      setActionError(null)
+      setFieldErrors({})
     }
   }
 
@@ -565,7 +628,7 @@ export function VaultDocumentPage({ documentId }: { documentId?: string }) {
                     anchor.href = url
                     anchor.download = downloadFilename(doc, currentMime)
                     anchor.click()
-                    URL.revokeObjectURL(url)
+                    setTimeout(() => URL.revokeObjectURL(url), 0)
                   } catch (error) {
                     if (isStepUpError(error)) {
                       setStepUpNotice(true)
@@ -591,7 +654,7 @@ export function VaultDocumentPage({ documentId }: { documentId?: string }) {
             </button>
             <button
               type="button"
-              disabled={pending !== null || foldersQuery.isPending}
+              disabled={pending !== null || foldersQuery.isPending || foldersQuery.isError}
               onClick={() => setMoveDialogOpen(true)}
               className={secondaryButtonClass}
             >
@@ -627,17 +690,19 @@ export function VaultDocumentPage({ documentId }: { documentId?: string }) {
         <NewVersionDialog
           doc={doc}
           open={versionDialogOpen}
-          onOpenChange={setVersionDialogOpen}
+          onOpenChange={closeDialog(setVersionDialogOpen)}
           pending={pending === 'version'}
           error={actionError}
+          fieldErrors={fieldErrors}
           onSubmit={async (input) => {
-            await runAction('version', async () => {
+            const error = await runAction('version', async () => {
               const meta = await createDocumentVersion(doc.id, input)
               setDocPatch({ id: doc.id, patch: metaToRowPatch(meta) })
               invalidateDocument()
               setActionNotice('New version uploaded.')
               setVersionDialogOpen(false)
             })
+            if (hasFieldErrors(error)) setFieldErrors(fieldErrorsFrom(error))
           }}
         />
       )}
@@ -646,31 +711,33 @@ export function VaultDocumentPage({ documentId }: { documentId?: string }) {
           doc={doc}
           folders={foldersQuery.data?.folders ?? []}
           open={moveDialogOpen}
-          onOpenChange={setMoveDialogOpen}
+          onOpenChange={closeDialog(setMoveDialogOpen)}
           pending={pending === 'move'}
           error={actionError}
+          fieldErrors={fieldErrors}
           onSubmit={async (folderId) => {
-            await runAction('move', async () => {
+            const error = await runAction('move', async () => {
               const meta = await moveDocument(doc.id, folderId)
               setDocPatch({ id: doc.id, patch: metaToRowPatch(meta) })
               invalidateDocument()
               setActionNotice('Document moved.')
               setMoveDialogOpen(false)
             })
+            if (hasFieldErrors(error)) setFieldErrors(fieldErrorsFrom(error))
           }}
         />
       )}
       {deleteDialogOpen && (
         <DeleteDialog
           open={deleteDialogOpen}
-          onOpenChange={setDeleteDialogOpen}
+          onOpenChange={closeDialog(setDeleteDialogOpen)}
           pending={pending === 'delete'}
           error={actionError}
           onConfirm={async () => {
             await runAction('delete', async () => {
               await deleteDocument(doc.id)
               invalidateDocument()
-              navigate('/vault')
+              navigate(documentPathPrefix)
             })
           }}
         />

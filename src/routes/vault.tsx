@@ -484,12 +484,13 @@ export function VaultDesktop({
   const location = useLocation()
   const params = useParams()
   const documentId = params['*'] || null
-  const stateDoc = (location.state as { doc?: VaultRow } | null)?.doc ?? null
+  const rawStateDoc = (location.state as { doc?: VaultRow } | null)?.doc ?? null
+  const stateDoc = rawStateDoc && rawStateDoc.id === documentId ? rawStateDoc : null
   const documentMode = documentId !== null
   const documentRowQuery = useQuery({
     queryKey: queryKeys.vaultRow(documentId ?? ''),
     queryFn: () => findVaultRow(documentId ?? ''),
-    enabled: documentMode,
+    enabled: documentMode && !stateDoc,
   })
   const documentRow = documentRowQuery.data !== undefined ? documentRowQuery.data : stateDoc
   const documentTitle = documentRow?.title ?? 'Document'
@@ -560,12 +561,12 @@ export function VaultDesktop({
   const vaultQuery = useQuery({
     queryKey: queryKeys.vaultBrowse(browseParams),
     queryFn: () => vaultBrowse(browseParams),
-    enabled: isBrowseView,
+    enabled: isBrowseView && !documentMode,
   })
   const foldersQuery = useQuery({
     queryKey: queryKeys.folders,
     queryFn: listFolders,
-    enabled: isBrowseView,
+    enabled: isBrowseView && !documentMode,
   })
 
   const folderNames = useMemo(
@@ -1349,7 +1350,11 @@ export function VaultDesktop({
                       <span>Back to documents</span>
                     </button>
                     <span className="font-mono text-mono-sm text-outline">
-                      {documentRow?.is_owner ? 'OWNER ACCESS · FULL CONTROL' : 'READ ONLY'}
+                      {documentRow
+                        ? documentRow.is_owner
+                          ? 'OWNER ACCESS · FULL CONTROL'
+                          : 'READ ONLY'
+                        : ''}
                     </span>
                   </>
                 ) : (
@@ -1385,7 +1390,10 @@ export function VaultDesktop({
               {/* Window Body: document viewer or file explorer */}
               {documentMode ? (
                 <main className="min-h-0 flex-1 overflow-y-auto bg-surface">
-                  <VaultDocumentPage documentId={documentId ?? undefined} />
+                  <VaultDocumentPage
+                    documentId={documentId ?? undefined}
+                    documentPathPrefix={documentPathPrefix}
+                  />
                 </main>
               ) : (
                 <div className="grid min-h-0 flex-1 grid-cols-[1fr_340px]">

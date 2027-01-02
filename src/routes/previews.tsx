@@ -125,7 +125,7 @@ export function VaultDocumentPreviewPage() {
   if (!ready) return null
   return (
     <QueryClientProvider client={client}>
-      <VaultDocumentPage />
+      <VaultDocumentPage documentPathPrefix="/__vault" />
     </QueryClientProvider>
   )
 }

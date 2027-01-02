@@ -55,6 +55,11 @@ function networkError(cause: unknown): ApiError {
   return error
 }
 
+function requestSignal(options: RequestOptions | undefined, timeoutMs: number): AbortSignal {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  return options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+}
+
 async function request<T>(
   path: string,
   options?: RequestOptions,
@@ -64,7 +69,7 @@ async function request<T>(
   try {
     res = await fetch(apiUrl(path), {
       ...buildInit(options),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: requestSignal(options, timeoutMs),
     })
   } catch (cause) {
     throw networkError(cause)
@@ -75,7 +80,11 @@ async function request<T>(
     throw error
   }
   if (res.status === 204) return undefined as T
-  return (await res.json()) as T
+  try {
+    return (await res.json()) as T
+  } catch (cause) {
+    throw networkError(cause)
+  }
 }
 
 export function apiGet<T>(path: string, options?: RequestOptions): Promise<T> {
@@ -102,7 +111,7 @@ export async function apiRequestBlob(
   try {
     res = await fetch(apiUrl(path), {
       ...buildInit(options),
-      signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS),
+      signal: requestSignal(options, TRANSFER_TIMEOUT_MS),
     })
   } catch (cause) {
     throw networkError(cause)
@@ -112,7 +121,11 @@ export async function apiRequestBlob(
     dispatchApiError(error)
     throw error
   }
-  return { blob: await res.blob(), headers: res.headers }
+  try {
+    return { blob: await res.blob(), headers: res.headers }
+  } catch (cause) {
+    throw networkError(cause)
+  }
 }
 
 export function apiUpload<T>(path: string, formData: FormData): Promise<T> {

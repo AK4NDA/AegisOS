@@ -102,6 +102,38 @@ describe('api client', () => {
     expect(error.detail).toBe('Request timed out')
   })
 
+  it('maps a body read timeout to a status 0 ApiError', async () => {
+    const res = new Response('{}')
+    vi.spyOn(res, 'json').mockRejectedValue(
+      new DOMException('The operation timed out.', 'TimeoutError'),
+    )
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(res)
+    const error = (await apiGet('/auth/me').catch((e: unknown) => e)) as ApiError
+    fetchSpy.mockRestore()
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(0)
+    expect(error.detail).toBe('Request timed out')
+  })
+
+  it('aborts the request when a caller signal fires', async () => {
+    const controller = new AbortController()
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('The operation was aborted.', 'AbortError')),
+          )
+        }),
+    )
+    const promise = apiGet('/auth/me', { signal: controller.signal })
+    controller.abort()
+    const error = (await promise.catch((e: unknown) => e)) as ApiError
+    fetchSpy.mockRestore()
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(0)
+    expect(error.detail).toBe('Network request failed')
+  })
+
   it('sends JSON bodies with content type', async () => {
     let contentType: string | null = null
     let body: unknown = null

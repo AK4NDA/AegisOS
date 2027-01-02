@@ -4,6 +4,7 @@ import {
   extensionForMime,
   formatFileSize,
   formatVaultTimestamp,
+  hasKnownExtension,
   parseVaultBrowseState,
   serializeVaultBrowseState,
 } from './vault-browse'
@@ -129,5 +130,19 @@ describe('extensionForMime', () => {
 
   it('returns an empty string for unknown mime types', () => {
     expect(extensionForMime('application/x-unknown')).toBe('')
+  })
+})
+
+describe('hasKnownExtension', () => {
+  it('recognizes extensions from the mime map case insensitively', () => {
+    expect(hasKnownExtension('Report.pdf')).toBe(true)
+    expect(hasKnownExtension('Notes.MD')).toBe(true)
+    expect(hasKnownExtension('sheet.xlsx')).toBe(true)
+  })
+
+  it('rejects unknown or missing extensions', () => {
+    expect(hasKnownExtension('Report.v2')).toBe(false)
+    expect(hasKnownExtension('no-extension')).toBe(false)
+    expect(hasKnownExtension('trailing dot.')).toBe(false)
   })
 })

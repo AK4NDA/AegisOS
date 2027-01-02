@@ -89,3 +89,10 @@ const MIME_EXTENSIONS: Record<string, string> = {
 export function extensionForMime(mimeType: string): string {
   return MIME_EXTENSIONS[mimeType.toLowerCase()] ?? ''
 }
+
+const KNOWN_EXTENSIONS = new Set(Object.values(MIME_EXTENSIONS))
+
+export function hasKnownExtension(filename: string): boolean {
+  const match = /\.([A-Za-z0-9]{1,8})$/.exec(filename)
+  return match !== null && KNOWN_EXTENSIONS.has(match[1].toLowerCase())
+}
