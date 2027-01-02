@@ -35,8 +35,8 @@ The officer experience, the heart of the product. Browse everything readable, op
   - [x] Delete confirmation, post action navigation, query invalidation, stale document handling (AC-10 through AC-12)
 - [x] Verify it: `/check verify document detail & actions`
 - [x] Test it: `/test document detail & actions`
-- [ ] Review it (fresh model): `/check review document detail & actions`
-- [ ] Document it: `/document document detail & actions`
+- [x] Review it (fresh model): `/check review document detail & actions`
+- [x] Document it: `/document document detail & actions`
 
 ### 9. Download & step up · needs a decision
 

@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backend free preview routes `/__vault` and `/__vault/doc/:id` that serve fixture rows through the query layer for UI work without a backend
 - Desktop polish on the vault screen: dropped icons resolve to the nearest non overlapping spot instead of stacking, icons show a pointer cursor until dragged, and the explorer window stays fully inside the desktop while dragging
 - Test coverage for vault browse: URL state parse and serialize edge cases, browse view mapping and folder join, filter param round trips, paging and past the end ranges, error retry and folders failure degradation, detail page with and without router state, and role guard redirects (201 tests)
+- Document detail and owner actions (see spec 0008): `/vault/:id` renders classification, owner, access, folder, timestamps, and version info, resolving its row from router state or by paging the vault list so reloads and direct links work; owners get download (server filename with safe fallback naming and a step up notice on SECRET documents), new version upload with client side type and size checks, move to folder, and delete behind a confirmation dialog, while non owners get a read only view
+- Server validation errors on document actions now map to the matching form field instead of a generic banner, including field errors the form does not know about
+- Documents open inside the vault desktop window with a return to browse, on both the real route and the `/__vault` preview, and the desktop stays mounted across document navigation
+- Test coverage for document detail actions: owner versus non owner views, every dialog's validation and error mapping, mutation invalidation, download filename edge cases, version info degradation, desktop document mode, and API client timeout and abort handling
 
 ### Removed
 
@@ -45,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enrollment confirm shows "Invalid code. Try again." on a 401 instead of a generic request failure
 - Pages past the last page of vault results showed "Your vault is empty" instead of "No documents match."; the empty vault message now keys off the real total, not the current page's row count
 - The vault empty state blamed filters even when the taskbar title search hid every row; it now shows "No titles match your search." for search caused empties
+- API requests that stall now fail with a timeout error instead of leaving the interface waiting indefinitely, and a hung response body is covered by the same timeout
+- Opening a document no longer refetches the full vault browse list and folder queries that the detail page does not need
+- Downloaded filenames no longer mistake a dotted suffix like `.v2` for a real extension, so `Report.v2` correctly becomes `Report.v2.pdf`
 
 ### Security
 
