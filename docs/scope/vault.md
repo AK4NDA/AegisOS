@@ -4,7 +4,7 @@ The officer experience, the heart of the product. Browse everything readable, op
 
 ## Features
 
-### 7. Vault browse · in-progress
+### 7. Vault browse · done
 
 `/vault`: every document the officer may read, with classification, owner, access basis, folder, and updated columns; filters and paging reflected in the URL.
 **Done when:** the list matches the backend readable set exactly; Own / Shared / Clearance badges render; filters compose in the query string; paging shows the real total; empty, loading, and error states render.
@@ -16,17 +16,27 @@ The officer experience, the heart of the product. Browse everything readable, op
   - [x] Browse view on real data: rows, inspector real fields only, folder name join, skeleton/error/empty states (AC-1, AC-6, AC-8)
   - [x] Filter bar + footer pager driven by URL state: classification, owner, page, size (AC-3, AC-4, AC-5)
   - [x] Chrome cleanup + routing: drop fake dropdown and trash icon, static clearance label, `/vault/:id` placeholder, `RequireRole` + `ROUTE_CAPABILITIES` entry (AC-7, AC-9, AC-10)
-- [ ] Verify it: `/check verify vault browse`
+- [x] Verify it: `/check verify vault browse`
 - [x] Test it: `/test vault browse`
 - [x] Review it (fresh model): `/check review vault browse`
 - [x] Document it: `/document vault browse`
 
-### 8. Document detail & actions · needs a decision
+### 8. Document detail & actions · in-progress
 
 `/vault/:id`: metadata header, access basis banner, owner actions (download, new version, move folder, delete with confirmation), non-owner read only view, and the generic not found state.
 **Done when:** owner sees all actions and non-owner sees read only; delete requires explicit confirmation; forbidden and missing documents render identically; no rename or description edit is offered.
 
-- [ ] Design it (spec): `/architect document detail & actions`
+- [x] Design it (spec): `/architect document detail & actions`
+- spec [0008](../specs/0008-document-detail-actions/index.md) · code in `src/routes/vault-document.tsx`, `src/infrastructure/api/vault.ts`
+- [x] Build it: `/develop document detail & actions`
+  - [x] Data layer: document API functions (versions list, content download, create version, move, delete), query keys, shared validation constants (AC-1, AC-3, AC-8)
+  - [x] Read view: stacked detail card with access banner, header, metadata grid, version info, loading and not found states (AC-1 through AC-5)
+  - [x] Owner actions: Download with step up notice, New version dialog, Move folder picker (AC-6 through AC-9)
+  - [x] Delete confirmation, post action navigation, query invalidation, stale document handling (AC-10 through AC-12)
+- [x] Verify it: `/check verify document detail & actions`
+- [ ] Test it: `/test document detail & actions`
+- [ ] Review it (fresh model): `/check review document detail & actions`
+- [ ] Document it: `/document document detail & actions`
 
 ### 9. Download & step up · needs a decision
 

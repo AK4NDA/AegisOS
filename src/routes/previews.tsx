@@ -4,8 +4,10 @@ import type { ClassificationLevel } from '../lib/classification'
 import type { MfaEnrollStart } from '../infrastructure/api/types'
 import type { VaultBrowseParams, VaultRow } from '../infrastructure/api/vault'
 import { setPendingAuth } from '../infrastructure/pending-auth'
+import { markAnonymous } from '../infrastructure/session'
 import { EnrollPage, MfaPage } from './auth'
-import { VaultDesktop, VaultDocumentPage } from './vault'
+import { VaultDesktop } from './vault'
+import { VaultDocumentPage } from './vault-document'
 
 const PREVIEW_ENROLL: MfaEnrollStart = {
   secret: 'JBSWY3DPEHPK3PXP',
@@ -65,6 +67,30 @@ function previewQueryFn({ queryKey }: QueryFunctionContext): Promise<unknown> {
     })
   }
   if (domain === 'folders') return Promise.resolve({ folders: PREVIEW_FOLDERS })
+  if (domain === 'documents') {
+    return Promise.resolve({
+      versions: [
+        {
+          version_number: 1,
+          classification: 3,
+          size_bytes: 245_760,
+          mime_type: 'application/pdf',
+          created_by: 'u0',
+          created_at: '2026-12-01T10:00:00Z',
+          is_current: false,
+        },
+        {
+          version_number: 2,
+          classification: 3,
+          size_bytes: 251_904,
+          mime_type: 'application/pdf',
+          created_by: 'u0',
+          created_at: '2026-12-20T14:35:00Z',
+          is_current: true,
+        },
+      ],
+    })
+  }
   return Promise.reject(new Error(`No preview fixture for ${String(domain)}`))
 }
 
@@ -92,6 +118,11 @@ export function VaultBrowsePreviewPage() {
 
 export function VaultDocumentPreviewPage() {
   const [client] = useState(createVaultPreviewClient)
+  const [ready] = useState(() => {
+    markAnonymous()
+    return true
+  })
+  if (!ready) return null
   return (
     <QueryClientProvider client={client}>
       <VaultDocumentPage />

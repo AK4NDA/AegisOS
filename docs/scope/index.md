@@ -17,8 +17,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 4   | Sign in, MFA challenge & logout      | Slice 1    | done        |
 | 5   | MFA enrollment gate                  | Slice 1    | done        |
 | 6   | App shell & session handling         | Slice 1    | done        |
-| 7   | Vault browse                         | Slice 2    | in-progress |
-| 8   | Document detail & actions            | Slice 2    | planned     |
+| 7   | Vault browse                         | Slice 2    | done        |
+| 8   | Document detail & actions            | Slice 2    | in-progress |
 | 9   | Download & step up                   | Slice 2    | planned     |
 | 10  | Upload & new version                 | Slice 2    | planned     |
 | 11  | Version history & restore            | Slice 3    | planned     |
@@ -35,7 +35,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 - [Foundation](foundation.md): tooling, design system, API client. 3 of 3 done.
 - [Auth](auth.md): sign in, MFA, app shell, session rules. 3 of 3 done.
-- [Vault](vault.md): officer browse, detail, downloads, upload, versions, folders, shares, search. 0 of 8 done.
+- [Vault](vault.md): officer browse, detail, downloads, upload, versions, folders, shares, search. 1 of 8 done.
 - [Admin](admin.md): user administration and alerts. 0 of 2 done.
 - [Auditor](auditor.md): audit log, export, chain verify. 0 of 2 done.
 - [Hardening](hardening.md): accessibility, responsive, performance, demo walkthrough. 0 of 1 done.
